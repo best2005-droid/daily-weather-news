@@ -7,12 +7,16 @@ function resolveInitialValue(initialValue) {
 export function useLocalStorage(key, initialValue) {
   const [storedValue, setStoredValue] = useState(() => {
     const fallback = resolveInitialValue(initialValue)
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined') {
       return fallback
     }
 
     try {
-      const item = window.localStorage.getItem(key)
+      const storage = window.localStorage
+      if (!storage) {
+        return fallback
+      }
+      const item = storage.getItem(key)
       return item !== null ? JSON.parse(item) : fallback
     } catch {
       return fallback
@@ -24,12 +28,15 @@ export function useLocalStorage(key, initialValue) {
       setStoredValue((prev) => {
         const valueToStore = typeof value === 'function' ? value(prev) : value
 
-        if (typeof window !== 'undefined' && window.localStorage) {
+        if (typeof window !== 'undefined') {
           try {
-            if (valueToStore === undefined) {
-              window.localStorage.removeItem(key)
-            } else {
-              window.localStorage.setItem(key, JSON.stringify(valueToStore))
+            const storage = window.localStorage
+            if (storage) {
+              if (valueToStore === undefined) {
+                storage.removeItem(key)
+              } else {
+                storage.setItem(key, JSON.stringify(valueToStore))
+              }
             }
           } catch {
             // Silently ignore quota or restricted storage errors
