@@ -10,9 +10,12 @@ const thaiDateFormatter = new Intl.DateTimeFormat('th-TH', {
 
 function getCurrentDateDisplay() {
   const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
   return {
     formattedThaiDate: thaiDateFormatter.format(now),
-    isoDate: now.toISOString().slice(0, 10),
+    isoDate: `${year}-${month}-${day}`,
   }
 }
 
