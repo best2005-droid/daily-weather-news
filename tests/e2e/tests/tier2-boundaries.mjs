@@ -335,17 +335,18 @@ export async function runTier2(ctx) {
     },
   );
 
-  // ======================== Boundary Area 4: Vite Proxy & VITE_USE_MOCK (5 tests) ========================
+  // ======================== Boundary Area 4: Vite Proxy & Live API Env (5 tests) ========================
   await reporter.runTest(
-    { id: 'T2-PX-01', tier: 2, area: 'PX Boundaries', name: 'Default VITE_USE_MOCK renders Mock Mode badge & note' },
+    { id: 'T2-PX-01', tier: 2, area: 'PX Boundaries', name: 'Default startup renders Live API badge & proxy note without Mock Mode' },
     async () => {
       const tracked = await createTrackedPage(browser, { allowOfflineFonts });
       try {
         await tracked.page.goto(baseUrl, { waitUntil: 'networkidle' });
         const headerText = await tracked.page.locator('header').first().innerText();
         const footerText = await tracked.page.locator('footer').first().innerText();
-        assert.match(headerText, /Mock Mode/i);
-        assert.match(footerText, /Mock/i);
+        assert.match(headerText, /Live API/i);
+        assert.doesNotMatch(headerText, /Mock Mode/i);
+        assert.match(footerText, /Live API|Vite Proxy/i);
         tracked.assertNoRuntimeErrors('T2-PX-01');
       } finally {
         await tracked.close();
@@ -354,18 +355,18 @@ export async function runTier2(ctx) {
   );
 
   await reporter.runTest(
-    { id: 'T2-PX-02', tier: 2, area: 'PX Boundaries', name: 'VITE_USE_MOCK=false env switches Header badge to Live API' },
+    { id: 'T2-PX-02', tier: 2, area: 'PX Boundaries', name: 'Configured API keys in env render active Live API badge cleanly' },
     async () => {
       if (!spawnLiveServer) {
-        return { skipped: true, reason: 'Cannot spawn isolated VITE_USE_MOCK=false server with external --url only' };
+        return { skipped: true, reason: 'Cannot spawn isolated server with API keys when using external --url only' };
       }
       const liveServer = await spawnLiveServer();
       const tracked = await createTrackedPage(browser, { allowOfflineFonts });
       try {
         await tracked.page.goto(liveServer.url, { waitUntil: 'networkidle' });
         const headerText = await tracked.page.locator('header').first().innerText();
-        assert.match(headerText, /Live API/i, `Expected Live API badge when VITE_USE_MOCK=false, got: "${headerText}"`);
-        assert.doesNotMatch(headerText, /Mock Mode/i, 'Mock Mode badge must not display when VITE_USE_MOCK=false');
+        assert.match(headerText, /Live API/i, `Expected Live API badge when keys are configured, got: "${headerText}"`);
+        assert.doesNotMatch(headerText, /ตั้งค่า \.env|Mock Mode/i, 'Configured Live API server should not show missing-env or Mock Mode badge');
         tracked.assertNoRuntimeErrors('T2-PX-02');
       } finally {
         await tracked.close();

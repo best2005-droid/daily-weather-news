@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Calendar, Database, Moon, Newspaper, Radio, Sun } from 'lucide-react'
+import { Calendar, KeyRound, Moon, Newspaper, Radio, Sun } from 'lucide-react'
+import { getApiKeyStatus } from '../services/apiConfig'
 
 const thaiDateFormatter = new Intl.DateTimeFormat('th-TH', {
   weekday: 'long',
@@ -22,11 +23,12 @@ function getCurrentDateDisplay() {
 export default function Header({
   isDark = false,
   onToggleTheme,
-  isMockMode = import.meta.env.VITE_USE_MOCK !== 'false',
+  apiStatus = getApiKeyStatus(),
 }) {
   const [{ formattedThaiDate, isoDate }] = useState(() =>
     getCurrentDateDisplay(),
   )
+  const isConfigured = Boolean(apiStatus?.isConfigured)
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-[#FFFFFF]/95 backdrop-blur-md transition-colors duration-200 dark:border-[#262C36] dark:bg-[#161B22]/95">
@@ -55,17 +57,17 @@ export default function Header({
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-              isMockMode
-                ? 'border-amber-300/80 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300'
-                : 'border-emerald-300/80 bg-emerald-50 text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+              isConfigured
+                ? 'border-emerald-300/80 bg-emerald-50 text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'border-amber-300/80 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300'
             }`}
           >
-            {isMockMode ? (
-              <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
+            {isConfigured ? (
               <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{isMockMode ? 'Mock Mode' : 'Live API'}</span>
+            <span>{isConfigured ? 'Live API' : 'Live API · ตั้งค่า .env'}</span>
           </span>
 
           <button

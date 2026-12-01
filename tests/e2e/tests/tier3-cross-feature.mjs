@@ -131,11 +131,11 @@ export async function runTier3(ctx) {
       id: 'T3-04',
       tier: 3,
       area: 'Cross-Feature Matrix',
-      name: 'Live Env (VITE_USE_MOCK=false) + Desktop/Mobile + Theme Toggle + Reload',
+      name: 'Live Env (Configured API Keys) + Desktop/Mobile + Theme Toggle + Reload',
     },
     async () => {
       if (!spawnLiveServer) {
-        return { skipped: true, reason: 'Cannot spawn isolated VITE_USE_MOCK=false server with external --url only' };
+        return { skipped: true, reason: 'Cannot spawn isolated server with API keys when using external --url only' };
       }
       const liveServer = await spawnLiveServer();
       const tracked = await createTrackedPage(browser, { viewport: { width: 1440, height: 900 }, allowOfflineFonts });

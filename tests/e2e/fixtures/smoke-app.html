@@ -180,7 +180,7 @@
       }
     </style>
     <script>
-      window.__SMOKE_USE_MOCK__ = true;
+      window.__SMOKE_KEYS_CONFIGURED__ = false;
     </script>
   </head>
   <body>
@@ -194,7 +194,7 @@
             </div>
             <div class="header-meta">
               <span id="thai-date" class="thai-date"></span>
-              <span id="mode-badge" class="mode-badge">Mock Mode</span>
+              <span id="mode-badge" class="mode-badge">Live API · ตั้งค่า .env</span>
               <button
                 id="theme-toggle"
                 type="button"
@@ -231,7 +231,7 @@
         <footer>
           <div class="container footer-inner">
             <span>ข้อมูลจาก OpenWeatherMap และ SerpApi Google News</span>
-            <span id="footer-mode-note">Mock Mode: แสดงผลด้วยข้อมูลจำลองเป็นค่าเริ่มต้น (VITE_USE_MOCK=true)</span>
+            <span id="footer-mode-note">Live API Mode: เชื่อมต่อข้อมูลจริงผ่าน Vite Proxy (/api/weather และ /api/serpapi) โดยตั้งค่า API Key ในไฟล์ .env</span>
           </div>
         </footer>
       </div>
@@ -295,11 +295,9 @@
           year: 'numeric',
         }).format(new Date());
 
-        var params = new URLSearchParams(window.location.search);
-        var isMock =
-          params.has('mock') ? params.get('mock') !== 'false' : window.__SMOKE_USE_MOCK__ !== false;
+        var keysConfigured = window.__SMOKE_KEYS_CONFIGURED__ === true;
         var modeBadge = document.getElementById('mode-badge');
-        modeBadge.textContent = isMock ? 'Mock Mode' : 'Live API';
+        modeBadge.textContent = keysConfigured ? 'Live API' : 'Live API · ตั้งค่า .env';
       })();
     </script>
   </body>

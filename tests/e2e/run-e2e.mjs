@@ -79,7 +79,10 @@ async function main() {
       spawnLiveServer = () =>
         startSmokeServer({
           suiteRoot: SUITE_ROOT,
-          envOverrides: { VITE_USE_MOCK: 'false' },
+          envOverrides: {
+            VITE_OPENWEATHER_API_KEY: 'test-weather-key',
+            VITE_SERPAPI_KEY: 'test-serpapi-key',
+          },
         });
     } else if (!baseUrl) {
       console.log(`Starting Vite (${opts.serve}) server for ${opts.target}...`);
@@ -92,7 +95,10 @@ async function main() {
         startTargetServer({
           targetDir: opts.target,
           serveMode: 'dev',
-          envOverrides: { VITE_USE_MOCK: 'false' },
+          envOverrides: {
+            VITE_OPENWEATHER_API_KEY: 'test-weather-key',
+            VITE_SERPAPI_KEY: 'test-serpapi-key',
+          },
         });
     } else {
       console.log(`Attaching to running URL: ${baseUrl}`);
