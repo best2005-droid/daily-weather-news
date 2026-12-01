@@ -103,7 +103,7 @@ export async function runTier1(ctx) {
             return [l.slice(0, idx).trim(), l.slice(idx + 1).trim()];
           }),
       );
-      assert.equal(kv.VITE_USE_MOCK, 'true', '.env.example must set VITE_USE_MOCK=true');
+      assert.equal(Object.hasOwn(kv, 'VITE_USE_MOCK'), false, '.env.example must not include VITE_USE_MOCK in live-API-only mode');
       assert.equal(kv.VITE_OPENWEATHER_API_KEY, '', '.env.example VITE_OPENWEATHER_API_KEY must be empty');
       assert.equal(kv.VITE_SERPAPI_KEY, '', '.env.example VITE_SERPAPI_KEY must be empty');
 
@@ -273,14 +273,14 @@ export async function runTier1(ctx) {
   );
 
   await reporter.runTest(
-    { id: 'T1-E2-04', tier: 1, area: 'E2 Header Rendering', name: 'Default Mock Mode badge displayed in Header' },
+    { id: 'T1-E2-04', tier: 1, area: 'E2 Header Rendering', name: 'Live API badge displayed in Header (no Mock Mode)' },
     async () => {
       const tracked = await createTrackedPage(browser, { allowOfflineFonts });
       try {
         await tracked.page.goto(baseUrl, { waitUntil: 'networkidle' });
         const headerText = await tracked.page.locator('header').first().innerText();
-        assert.match(headerText, /Mock Mode/i, `Header should display Mock Mode badge. Header text: "${headerText}"`);
-        assert.doesNotMatch(headerText, /Live API/i, 'Default mode must not show Live API badge');
+        assert.match(headerText, /Live API/i, `Header should display Live API badge. Header text: "${headerText}"`);
+        assert.doesNotMatch(headerText, /Mock Mode/i, 'Live-API-only app must not show Mock Mode badge');
         tracked.assertNoRuntimeErrors('T1-E2-04');
       } finally {
         await tracked.close();
@@ -368,13 +368,14 @@ export async function runTier1(ctx) {
   );
 
   await reporter.runTest(
-    { id: 'T1-E3-04', tier: 1, area: 'E3 Footer Rendering', name: 'Mock Mode explanatory note present in Footer' },
+    { id: 'T1-E3-04', tier: 1, area: 'E3 Footer Rendering', name: 'Live API / Vite Proxy explanatory note present in Footer' },
     async () => {
       const tracked = await createTrackedPage(browser, { allowOfflineFonts });
       try {
         await tracked.page.goto(baseUrl, { waitUntil: 'networkidle' });
         const footerText = await tracked.page.locator('footer').first().innerText();
-        assert.match(footerText, /Mock/i, `Footer missing Mock Mode explanatory note: "${footerText}"`);
+        assert.match(footerText, /Live API|Vite Proxy/i, `Footer missing Live API / Vite Proxy note: "${footerText}"`);
+        assert.doesNotMatch(footerText, /Mock Mode/i, 'Footer must not display Mock Mode note');
         tracked.assertNoRuntimeErrors('T1-E3-04');
       } finally {
         await tracked.close();

@@ -22,11 +22,14 @@ function parseCliArgs(argv) {
 }
 
 const { host, port } = parseCliArgs(process.argv.slice(2));
-const useMock = process.env.VITE_USE_MOCK !== 'false';
+const hasKeys = Boolean(
+  (process.env.VITE_OPENWEATHER_API_KEY || '').trim() &&
+    (process.env.VITE_SERPAPI_KEY || '').trim(),
+);
 const templateHtml = await fs.readFile(HTML_PATH, 'utf8');
 const renderedHtml = templateHtml.replace(
-  'window.__SMOKE_USE_MOCK__ = true;',
-  `window.__SMOKE_USE_MOCK__ = ${useMock ? 'true' : 'false'};`,
+  'window.__SMOKE_KEYS_CONFIGURED__ = false;',
+  `window.__SMOKE_KEYS_CONFIGURED__ = ${hasKeys ? 'true' : 'false'};`,
 );
 
 const server = http.createServer((req, res) => {
@@ -58,7 +61,7 @@ const server = http.createServer((req, res) => {
 server.listen(port, host, () => {
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-  console.log(`Smoke server listening at http://${host}:${actualPort} (useMock=${useMock})`);
+  console.log(`Smoke server listening at http://${host}:${actualPort} (keysConfigured=${hasKeys})`);
 });
 
 process.on('SIGINT', () => server.close(() => process.exit(0)));

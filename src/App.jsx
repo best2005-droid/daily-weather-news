@@ -1,18 +1,19 @@
-import { CloudSun, Compass, Newspaper, Sparkles } from 'lucide-react'
+import { CheckCircle2, CloudSun, Compass, KeyRound, Newspaper, Sparkles } from 'lucide-react'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import { useTheme } from './hooks/useTheme'
+import { getApiKeyStatus } from './services/apiConfig'
 
 export default function App() {
   const { isDark, toggleTheme } = useTheme()
-  const isMockMode = import.meta.env.VITE_USE_MOCK !== 'false'
+  const apiStatus = getApiKeyStatus()
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#14171A] dark:bg-[#0E1116] dark:text-[#F0F6FC] transition-colors duration-200">
       <Header
         isDark={isDark}
         onToggleTheme={toggleTheme}
-        isMockMode={isMockMode}
+        apiStatus={apiStatus}
       />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -31,13 +32,34 @@ export default function App() {
                   กรุงเทพมหานคร (Bangkok) และข่าวเด่นประจำวัน
                 </h2>
                 <p className="text-sm text-[#5B6168] dark:text-[#8B949E]">
-                  โครงร่างแดชบอร์ดสภาพอากาศและข่าวสารรายวันในสไตล์ Modern Editorial Bento พร้อมระบบสลับธีม Light / Dark Mode
+                  โครงร่างแดชบอร์ดสภาพอากาศและข่าวสารรายวันในสไตล์ Modern Editorial Bento พร้อมเชื่อมต่อ Live API และระบบสลับธีม Light / Dark Mode
                 </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2 self-start rounded-xl border border-[#E6E2D8] bg-[#F7F6F2] px-3.5 py-2 text-xs font-medium text-[#5B6168] sm:self-center dark:border-[#262C36] dark:bg-[#0E1116] dark:text-[#8B949E]">
                 <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{isDark ? 'Dark Obsidian Theme' : 'Light Warm Paper Theme'}</span>
+              </div>
+            </div>
+
+            <div
+              className={`mt-4 flex flex-col gap-2 rounded-xl border p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between ${
+                apiStatus.isConfigured
+                  ? 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+                  : 'border-amber-300/70 bg-amber-50/70 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {apiStatus.isConfigured ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <p className="min-w-0 break-words leading-relaxed">
+                  {apiStatus.isConfigured
+                    ? 'ตรวจพบ API Key ครบทั้ง OpenWeatherMap และ SerpApi พร้อมดึงข้อมูลจริงผ่าน Vite Proxy'
+                    : `ยังไม่ได้ตั้งค่า ${apiStatus.missingKeys.join(', ')} ในไฟล์ .env (คัดลอกจาก .env.example แล้วใส่ API Key เพื่อดึงข้อมูลจริง)`}
+                </p>
               </div>
             </div>
           </section>
@@ -62,7 +84,7 @@ export default function App() {
               </div>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-[#5B6168] dark:text-[#8B949E]">
-              พื้นที่สำหรับแสดงอุณหภูมิปัจจุบัน สภาพอากาศท้องถิ่น และระบบปักหมุดเมืองโปรดในระยะถัดไป
+              พื้นที่สำหรับแสดงอุณหภูมิปัจจุบัน สภาพอากาศท้องถิ่นจาก OpenWeatherMap และระบบปักหมุดเมืองโปรดในระยะถัดไป
             </p>
           </section>
 
@@ -104,7 +126,7 @@ export default function App() {
               </div>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-[#5B6168] dark:text-[#8B949E]">
-              พื้นที่แสดงข่าวเด่นรายวันพร้อมหมวดหมู่ข่าวภาษาไทย ข่าวที่เกี่ยวข้อง และภาพปก SVG Editorial Fallback
+              พื้นที่แสดงข่าวเด่นรายวันจาก SerpApi Google News พร้อมหมวดหมู่ข่าวภาษาไทย ข่าวที่เกี่ยวข้อง และภาพปก SVG Editorial Fallback
             </p>
           </section>
 
@@ -125,7 +147,7 @@ export default function App() {
         </div>
       </main>
 
-      <Footer isMockMode={isMockMode} />
+      <Footer />
     </div>
   )
 }

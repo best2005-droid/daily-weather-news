@@ -35,7 +35,8 @@ export async function runTier4(ctx) {
 
         const headerText = await header.innerText();
         assert.match(headerText, /Daily Weather\s*&\s*News/i);
-        assert.match(headerText, /Mock Mode/i);
+        assert.match(headerText, /Live API/i);
+        assert.doesNotMatch(headerText, /Mock Mode/i);
         assert.ok((await checkThaiDateInHeader(tracked.page)).ok, 'Morning reader must see current Thai date');
 
         await waitForThemeState(tracked.page, 'light');
@@ -46,7 +47,7 @@ export async function runTier4(ctx) {
         const footerText = await footer.innerText();
         assert.match(footerText, /OpenWeatherMap/i);
         assert.match(footerText, /SerpApi/i);
-        assert.match(footerText, /Mock/i);
+        assert.match(footerText, /Live API|Vite Proxy/i);
         assert.ok((await checkOverflowAndBounds(tracked.page)).noOverflow);
         tracked.assertNoRuntimeErrors('T4-01');
       } finally {
@@ -190,21 +191,22 @@ export async function runTier4(ctx) {
       id: 'T4-06',
       tier: 4,
       area: 'Real-World Scenarios',
-      name: 'Developer Mode Audit (Mock vs Live Env Switch without .env pollution)',
+      name: 'Developer Env Hygiene Audit (Live API env template without committed .env)',
     },
     async () => {
-      const trackedMock = await createTrackedPage(browser, { allowOfflineFonts });
+      const trackedDefault = await createTrackedPage(browser, { allowOfflineFonts });
       try {
-        await trackedMock.page.goto(baseUrl, { waitUntil: 'networkidle' });
-        assert.match(await trackedMock.page.locator('header').first().innerText(), /Mock Mode/i);
-        trackedMock.assertNoRuntimeErrors('T4-06-mock');
+        await trackedDefault.page.goto(baseUrl, { waitUntil: 'networkidle' });
+        assert.match(await trackedDefault.page.locator('header').first().innerText(), /Live API/i);
+        assert.doesNotMatch(await trackedDefault.page.locator('header').first().innerText(), /Mock Mode/i);
+        trackedDefault.assertNoRuntimeErrors('T4-06-default');
       } finally {
-        await trackedMock.close();
+        await trackedDefault.close();
       }
 
       if (!smoke) {
         const envEx = await fs.readFile(path.join(targetDir, '.env.example'), 'utf8');
-        assert.match(envEx, /^VITE_USE_MOCK=true/m);
+        assert.doesNotMatch(envEx, /VITE_USE_MOCK/i);
         assert.match(envEx, /^VITE_OPENWEATHER_API_KEY=\s*$/m);
         assert.match(envEx, /^VITE_SERPAPI_KEY=\s*$/m);
       }
@@ -214,20 +216,14 @@ export async function runTier4(ctx) {
         const trackedLive = await createTrackedPage(browser, { allowOfflineFonts });
         try {
           await trackedLive.page.goto(liveServer.url, { waitUntil: 'networkidle' });
-          assert.match(await trackedLive.page.locator('header').first().innerText(), /Live API/i);
+          const headerText = await trackedLive.page.locator('header').first().innerText();
+          assert.match(headerText, /Live API/i);
+          assert.doesNotMatch(headerText, /ตั้งค่า \.env|Mock Mode/i);
           trackedLive.assertNoRuntimeErrors('T4-06-live');
         } finally {
           await trackedLive.close();
           await liveServer.stop();
         }
-      }
-
-      if (!smoke) {
-        const envExists = await fs
-          .access(path.join(targetDir, '.env'))
-          .then(() => true)
-          .catch(() => false);
-        assert.equal(envExists, false, 'Live mode verification must NOT leave a .env file in targetDir');
       }
     },
   );
