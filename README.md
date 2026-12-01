@@ -75,8 +75,8 @@ Browser persistence is centralized in `src/hooks/useLocalStorage.js`, which wrap
 
 This repository uses a three-tier branching model enforced in [AGENTS.md](AGENTS.md):
 
-- `main` — Verified release commits only; direct feature commits to `main` are prohibited.
-- `dev` — Integration branch receiving completed feature work.
+- `main` — Verified release commits only (updated from `dev` via `git merge --squash` so each release is a single clean Conventional Commit); direct feature commits to `main` are prohibited.
+- `dev` — Integration branch receiving completed feature work with full granular history.
 - `feature/*` — Task-scoped branches created from `dev` and merged back via `git merge --no-ff`; feature branches are preserved rather than deleted so the full branch topology remains visible on GitHub.
 
 All commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`<type>(<scope>): <description>` with `feat`, `fix`, `chore`, `style`, `refactor`, or `docs`).

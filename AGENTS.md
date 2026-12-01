@@ -66,7 +66,8 @@
 - **ข้อบังคับการ Commit & Merge:**
   - ต้องตั้งต้น Repo ด้วย `git init -b main` (เนื่องจากค่าตั้งต้นของเครื่องเป็น `master`)
   - **ห้าม Commit ฟีเจอร์ลง `main` โดยตรง**
-  - เมื่อรวม `feature/*` เข้า `dev` และ `dev` เข้า `main` ให้ใช้ `git merge --no-ff` เสมอ และ **ห้ามลบ Branch `feature/*`** เพื่อให้ประวัติสายงานแสดงครบทุก Branch เมื่อ Push (`git push -u origin --all`)
+  - เมื่อรวม `feature/*` เข้า `dev` ให้ใช้ `git merge --no-ff` เสมอ และ **ห้ามลบ Branch `feature/*`** เพื่อให้ประวัติสายงานแสดงครบทุก Branch เมื่อ Push (`git push -u origin --all`)
+  - เมื่อปล่อยเวอร์ชันจาก `dev` เข้า `main` ให้ใช้ `git merge --squash dev` แล้ว Commit เป็นข้อความ Conventional Commit เดียวที่ชัดเจน (1 Release = 1 Commit สะอาดๆ บน `main` ขณะที่ประวัติย่อยยังอยู่ครบใน `dev` และ `feature/*`)
 - **มาตรฐานข้อความ Commit (Conventional Commits):**
   - รูปแบบ: `<type>(<scope>): <description>` (ใช้ภาษาอังกฤษตัวพิมพ์เล็ก ไม่มีจุดปิดท้าย)
   - ประเภทที่อนุญาต: `feat`, `fix`, `chore`, `style`, `refactor`, `docs`
