@@ -1,0 +1,18 @@
+{
+  "name": "daily-weather-news-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Opaque-box Playwright-core E2E test suite for daily-weather-news (Phases 1 & 2)",
+  "scripts": {
+    "test": "node run-e2e.mjs --tier=all",
+    "test:tier1": "node run-e2e.mjs --tier=1",
+    "test:tier2": "node run-e2e.mjs --tier=2",
+    "test:tier3": "node run-e2e.mjs --tier=3",
+    "test:tier4": "node run-e2e.mjs --tier=4",
+    "test:smoke": "node run-e2e.mjs --tier=all --smoke"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
