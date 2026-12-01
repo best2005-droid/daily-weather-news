@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daily Weather &amp; News — พยากรณ์อากาศและข่าวสารรายวัน</title>
+    <style>
+      :root {
+        --bg-page: #f7f6f2;
+        --bg-card: #ffffff;
+        --border-subtle: #e6e2d8;
+        --text-primary: #14171a;
+        --text-muted: #5b6168;
+        --header-bg: rgba(247, 246, 242, 0.9);
+      }
+
+      html.dark {
+        --bg-page: #0e1116;
+        --bg-card: #161b22;
+        --border-subtle: #262c36;
+        --text-primary: #f0f6fc;
+        --text-muted: #8b949e;
+        --header-bg: rgba(14, 17, 22, 0.9);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+      }
+
+      body {
+        font-family: 'IBM Plex Sans Thai', 'Plus Jakarta Sans', system-ui, sans-serif;
+        background-color: var(--bg-page);
+        color: var(--text-primary);
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-page);
+        transition: background-color 150ms ease;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background-color: var(--header-bg);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+
+      .header-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+
+      .brand-subtitle {
+        margin: 2px 0 0;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .header-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+      }
+
+      .thai-date {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .mode-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-card);
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-card);
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .theme-toggle:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+      }
+
+      main {
+        flex: 1;
+        padding: 24px 0;
+      }
+
+      .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .bento-card {
+        grid-column: span 12;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 20px;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+
+      @media (min-width: 1024px) {
+        .bento-card.weather-hero {
+          grid-column: span 7;
+        }
+        .bento-card.weather-metrics {
+          grid-column: span 5;
+        }
+        .bento-card.news-featured {
+          grid-column: span 12;
+        }
+      }
+
+      footer {
+        border-top: 1px solid var(--border-subtle);
+        padding: 18px 0;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+      }
+    </style>
+    <script>
+      window.__SMOKE_USE_MOCK__ = true;
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-shell">
+        <header>
+          <div class="container header-inner">
+            <div>
+              <h1 class="brand-title">Daily Weather &amp; News</h1>
+              <p class="brand-subtitle">พยากรณ์อากาศและข่าวสารรายวัน</p>
+            </div>
+            <div class="header-meta">
+              <span id="thai-date" class="thai-date"></span>
+              <span id="mode-badge" class="mode-badge">Mock Mode</span>
+              <button
+                id="theme-toggle"
+                type="button"
+                class="theme-toggle"
+                aria-label="สลับเป็นโหมดมืด (Switch to Dark Mode)"
+                aria-pressed="false"
+              >
+                <span id="toggle-icon" aria-hidden="true">☀️</span>
+                <span id="toggle-text">Light</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main>
+          <div class="container">
+            <div class="bento-grid">
+              <section class="bento-card weather-hero" aria-label="สภาพอากาศรายวัน">
+                <h2>สภาพอากาศรายวัน — กรุงเทพมหานคร</h2>
+                <p>Editorial Bento Weather Shell (Phase 2 Layout)</p>
+              </section>
+              <section class="bento-card weather-metrics" aria-label="ตัวชี้วัดสภาพอากาศ">
+                <h2>ตัวชี้วัดหลัก</h2>
+                <p>ความชื้น • ลม • ทัศนวิสัย • ความกดอากาศ</p>
+              </section>
+              <section class="bento-card news-featured" aria-label="ข่าวรายวัน">
+                <h2>ข่าวสารรายวัน — Editorial Feed</h2>
+                <p>พื้นที่แสดงข่าวประจำวันแบบ Modern Editorial Bento</p>
+              </section>
+            </div>
+          </div>
+        </main>
+
+        <footer>
+          <div class="container footer-inner">
+            <span>ข้อมูลจาก OpenWeatherMap และ SerpApi Google News</span>
+            <span id="footer-mode-note">Mock Mode: แสดงผลด้วยข้อมูลจำลองเป็นค่าเริ่มต้น (VITE_USE_MOCK=true)</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'dwn_theme';
+
+        function safeGetTheme() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return 'light';
+            var parsed = JSON.parse(raw);
+            return parsed === 'dark' ? 'dark' : 'light';
+          } catch (_err) {
+            return 'light';
+          }
+        }
+
+        function safeSetTheme(nextTheme) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTheme));
+          } catch (_err) {
+            // Gracefully ignore storage errors (QuotaExceededError / SecurityError)
+          }
+        }
+
+        var currentTheme = safeGetTheme();
+        var toggleBtn = document.getElementById('theme-toggle');
+        var toggleIcon = document.getElementById('toggle-icon');
+        var toggleText = document.getElementById('toggle-text');
+
+        function applyTheme(theme) {
+          currentTheme = theme === 'dark' ? 'dark' : 'light';
+          var isDark = currentTheme === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = currentTheme;
+          toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          toggleBtn.setAttribute(
+            'aria-label',
+            isDark ? 'สลับเป็นโหมดสว่าง (Switch to Light Mode)' : 'สลับเป็นโหมดมืด (Switch to Dark Mode)',
+          );
+          toggleIcon.textContent = isDark ? '🌙' : '☀️';
+          toggleText.textContent = isDark ? 'Dark' : 'Light';
+        }
+
+        applyTheme(currentTheme);
+
+        toggleBtn.addEventListener('click', function () {
+          var next = currentTheme === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          safeSetTheme(next);
+        });
+
+        var thaiDateEl = document.getElementById('thai-date');
+        thaiDateEl.textContent = new Intl.DateTimeFormat('th-TH', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        }).format(new Date());
+
+        var params = new URLSearchParams(window.location.search);
+        var isMock =
+          params.has('mock') ? params.get('mock') !== 'false' : window.__SMOKE_USE_MOCK__ !== false;
+        var modeBadge = document.getElementById('mode-badge');
+        modeBadge.textContent = isMock ? 'Mock Mode' : 'Live API';
+      })();
+    </script>
+  </body>
+</html>
