@@ -59,6 +59,73 @@ const STUB_WEATHER_CITIES = {
   'chiang mai': buildStubWeatherPayload('Chiang Mai', 26, 'ท้องฟ้าแจ่มใส', '01d'),
 }
 
+const STUB_NEWS_MENU_LINKS = [
+  { position: 1, title: 'หน้าแรก', topic_token: 'token-home' },
+  { position: 2, title: 'เทคโนโลยี', topic_token: 'token-tech' },
+  { position: 3, title: 'ธุรกิจ', topic_token: 'token-biz' },
+]
+
+const STUB_NEWS_HOME = {
+  menu_links: STUB_NEWS_MENU_LINKS,
+  news_results: [
+    {
+      position: 1,
+      title: 'เศรษฐกิจไทยขยายตัวต่อเนื่องรับท่องเที่ยวและส่งออก',
+      link: 'https://example.com/news/hero-economy',
+      source: { name: 'Bangkok Post' },
+      date: '1 ชั่วโมงที่ผ่านมา',
+      snippet: 'รายงานภาพรวมเศรษฐกิจไทยไตรมาสล่าสุดเติบโตเกินคาด',
+      thumbnail: '',
+      stories: [
+        {
+          position: 1,
+          title: 'ภาคการท่องเที่ยวฟื้นตัวหนุนรายได้ท้องถิ่น',
+          link: 'https://example.com/news/sub-tourism',
+          source: { name: 'ประชาชาติธุรกิจ' },
+          date: '2 ชั่วโมงที่ผ่านมา',
+        },
+      ],
+    },
+    {
+      position: 2,
+      title: 'นวัตกรรมพลังงานสะอาดเริ่มใช้งานในเมืองใหญ่',
+      link: 'https://example.com/news/clean-energy',
+      source: { name: 'The Standard' },
+      date: '3 ชั่วโมงที่ผ่านมา',
+      snippet: 'โครงการโซลาร์รูฟท็อปชุมชนช่วยลดค่าไฟในเขตเมือง',
+      thumbnail: '',
+    },
+  ],
+}
+
+const STUB_NEWS_TECH = {
+  news_results: [
+    {
+      position: 1,
+      title: 'เทคโนโลยี AI ช่วยพยากรณ์อากาศแม่นยำขึ้นกว่าเดิม',
+      link: 'https://example.com/news/tech-weather-ai',
+      source: { name: 'Blognone' },
+      date: '30 นาทีที่ผ่านมา',
+      snippet: 'โมเดลวิเคราะห์ภูมิอากาศรุ่นใหม่ประมวลผลล่วงหน้าได้เร็วขึ้น',
+      thumbnail: '',
+    },
+  ],
+}
+
+const STUB_NEWS_SEARCH_AI = {
+  news_results: [
+    {
+      position: 1,
+      title: 'นักพัฒนาไทยนำ AI สร้างเครื่องมือสรุปข่าวรายวัน',
+      link: 'https://example.com/news/search-ai-thai',
+      source: { name: 'Techsauce' },
+      date: '20 นาทีที่ผ่านมา',
+      snippet: 'เครื่องมือช่วยอ่านข่าวภาษาไทยแบบกระชับ',
+      thumbnail: '',
+    },
+  ],
+}
+
 /** สุ่มหา Port ว่างบน localhost เพื่อไม่ให้เซิร์ฟเวอร์เทสต์ชนกับ Dev Server ที่เปิดใช้งานอยู่ */
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -116,10 +183,10 @@ async function launchBrowser() {
   throw new Error('No system Chrome or Edge found. Set CHROME_PATH to your browser executable.')
 }
 
-/** เปิด Browser Context ใหม่ (ภาษา th-TH) พร้อมดักจับ /api/weather ด้วย Mock Route เพื่อไม่ให้เสียโควตา API จริง */
+/** เปิด Browser Context ใหม่ (ภาษา th-TH) พร้อมดักจับ /api/weather และ /api/serpapi ด้วย Route Stub เพื่อไม่ให้เสียโควตาจริง */
 async function withPage(
   browser,
-  { viewport = { width: 1440, height: 900 }, initScript, stubWeather = true } = {},
+  { viewport = { width: 1440, height: 900 }, initScript, stubWeather = true, stubNews = true } = {},
   fn,
 ) {
   const context = await browser.newContext({ viewport, locale: 'th-TH' })
@@ -150,6 +217,40 @@ async function withPage(
       })
     })
   }
+
+  if (stubNews) {
+    await page.route('**/api/serpapi/**', async (route) => {
+      const reqUrl = new URL(route.request().url())
+      const q = reqUrl.searchParams.get('q')
+      const topicToken = reqUrl.searchParams.get('topic_token')
+
+      // ตรวจจับหากเผลอส่ง q พร้อม topic_token (ผิดกฎ SerpApi Google News)
+      if (q && topicToken) {
+        await route.fulfill({
+          status: 400,
+          contentType: 'application/json; charset=utf-8',
+          body: JSON.stringify({ error: 'q and topic_token cannot be combined' }),
+        })
+        return
+      }
+
+      let bodyPayload = STUB_NEWS_HOME
+      if (q === 'NoMatchKeywordXYZ') {
+        bodyPayload = { news_results: [] }
+      } else if (q === 'AI') {
+        bodyPayload = STUB_NEWS_SEARCH_AI
+      } else if (topicToken === 'token-tech') {
+        bodyPayload = STUB_NEWS_TECH
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify(bodyPayload),
+      })
+    })
+  }
+
   const runtimeErrors = []
   page.on('pageerror', (err) => runtimeErrors.push(err.message))
   page.on('console', (msg) => {
@@ -188,6 +289,7 @@ describe('Daily Weather & News E2E', () => {
           env: {
             ...process.env,
             VITE_OPENWEATHER_API_KEY: process.env.VITE_OPENWEATHER_API_KEY || 'e2e-stub-key',
+            VITE_SERPAPI_KEY: process.env.VITE_SERPAPI_KEY || 'e2e-stub-key',
           },
           windowsHide: true,
           stdio: 'ignore',
@@ -334,9 +436,9 @@ describe('Daily Weather & News E2E', () => {
       assert.match(bangkokText, /พยากรณ์อากาศ 5 วัน/)
 
       // ค้นหาเมืองเป็นภาษาไทย ("เชียงใหม่") แล้วตรวจว่าหน้าจอเปลี่ยนตามข้อมูลเมืองใหม่
-      const searchInput = page.getByRole('textbox', { name: 'ค้นหาเมือง' })
+      const searchInput = weatherSection.getByRole('textbox', { name: 'ค้นหาเมือง' })
       await searchInput.fill('เชียงใหม่')
-      await page.getByRole('button', { name: 'ค้นหา', exact: true }).click()
+      await weatherSection.getByRole('button', { name: 'ค้นหา', exact: true }).click()
 
       await page.waitForFunction(() => {
         const card = document.querySelector('article[aria-label="สภาพอากาศปัจจุบัน"]')
@@ -346,17 +448,74 @@ describe('Daily Weather & News E2E', () => {
 
       // ทดสอบกรณีค้นหาชื่อเมืองที่ไม่มีอยู่จริง -> ต้องแสดง Error State และปุ่มกลับกรุงเทพฯ
       await searchInput.fill('NonExistentCityXYZ')
-      await page.getByRole('button', { name: 'ค้นหา', exact: true }).click()
+      await weatherSection.getByRole('button', { name: 'ค้นหา', exact: true }).click()
 
       const alertBox = weatherSection.locator('[role="alert"]')
       await alertBox.waitFor({ state: 'visible' })
       assert.match(await alertBox.innerText(), /ไม่พบข้อมูลสภาพอากาศ/)
 
-      await page.getByRole('button', { name: 'กลับไปดูกรุงเทพมหานคร' }).click()
+      await weatherSection.getByRole('button', { name: 'กลับไปดูกรุงเทพมหานคร' }).click()
       await page.waitForFunction(() => {
         const card = document.querySelector('article[aria-label="สภาพอากาศปัจจุบัน"]')
         return card && card.textContent.includes('กรุงเทพมหานคร')
       })
+    })
+  })
+
+  // เทสต์ที่ 7: ตรวจสอบฟีดข่าวรายวัน, ภาพปก SVG Fallback, หมวดหมู่จาก menu_links, การค้นหา, และ Bookmark ลง localStorage
+  it('renders Daily News Bento feed, supports topic tabs, search, SVG fallback, and bookmarks', async () => {
+    await withPage(browser, {}, async (page) => {
+      await page.goto(baseUrl, { waitUntil: 'networkidle' })
+
+      const newsSection = page.locator('section[aria-label="ข่าวสารรายวัน"]')
+      await newsSection.waitFor({ state: 'visible' })
+      const heroCard = page.locator('article[aria-label="ข่าวเด่นประจำวัน"]')
+      await heroCard.waitFor({ state: 'visible' })
+
+      const homeNewsText = await newsSection.innerText()
+      assert.match(homeNewsText, /เศรษฐกิจไทยขยายตัวต่อเนื่อง/)
+      assert.match(homeNewsText, /ภาคการท่องเที่ยวฟื้นตัวหนุนรายได้ท้องถิ่น/)
+      assert.match(homeNewsText, /นวัตกรรมพลังงานสะอาดเริ่มใช้งานในเมืองใหญ่/)
+
+      // ตรวจสอบว่าภาพปกที่ไม่มี thumbnail ใช้ SVG Data URI และไม่แสดงรูปแตก
+      const heroImgSrc = await heroCard.locator('img').first().getAttribute('src')
+      assert.match(heroImgSrc || '', /^data:image\/svg\+xml/)
+
+      // กดสลับหมวดหมู่ "เทคโนโลยี" (ดึง topic_token จาก menu_links)
+      await newsSection.getByRole('button', { name: 'เทคโนโลยี' }).click()
+      await page.waitForFunction(() => {
+        const sec = document.querySelector('section[aria-label="ข่าวสารรายวัน"]')
+        return sec && sec.textContent.includes('เทคโนโลยี AI ช่วยพยากรณ์อากาศ')
+      })
+
+      // ค้นหาข่าวด้วยคำว่า "AI"
+      const newsSearchInput = newsSection.getByRole('textbox', { name: 'ค้นหาข่าว' })
+      await newsSearchInput.fill('AI')
+      await newsSection.getByRole('button', { name: 'ค้นหา', exact: true }).click()
+      await page.waitForFunction(() => {
+        const sec = document.querySelector('section[aria-label="ข่าวสารรายวัน"]')
+        return sec && sec.textContent.includes('นักพัฒนาไทยนำ AI สร้างเครื่องมือสรุปข่าวรายวัน')
+      })
+
+      // ค้นหาคำที่ไม่พบข่าว -> ต้องแสดง Empty State
+      await newsSearchInput.fill('NoMatchKeywordXYZ')
+      await newsSection.getByRole('button', { name: 'ค้นหา', exact: true }).click()
+      await page.waitForFunction(() => {
+        const sec = document.querySelector('section[aria-label="ข่าวสารรายวัน"]')
+        return sec && sec.textContent.includes('ไม่พบข่าวสารที่ตรงกับเงื่อนไข')
+      })
+
+      // กลับหน้าข่าวเด่นวันนี้ แล้วกด Bookmark ข่าวเด่นและตรวจว่าเก็บใน localStorage ข้าม reload
+      await newsSection.getByRole('button', { name: 'กลับหน้าข่าวเด่นวันนี้' }).click()
+      await heroCard.waitFor({ state: 'visible' })
+
+      await heroCard.getByRole('button', { name: 'บันทึกข่าวนี้' }).click()
+      await newsSection.getByRole('button', { name: /^ที่บันทึกไว้/ }).click()
+      assert.match(await newsSection.innerText(), /เศรษฐกิจไทยขยายตัวต่อเนื่อง/)
+
+      await page.reload({ waitUntil: 'networkidle' })
+      const savedRaw = await page.evaluate(() => window.localStorage.getItem('dwn_bookmarked_news'))
+      assert.match(savedRaw || '', /เศรษฐกิจไทยขยายตัวต่อเนื่อง/)
     })
   })
 })
