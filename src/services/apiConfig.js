@@ -1,6 +1,7 @@
 /** เส้นทาง Proxy ภายในที่ vite.config.js ส่งต่อไปยัง API จริงทั้งตอน dev และ preview */
 export const API_ENDPOINTS = {
   WEATHER_BASE: '/api/weather/data/2.5',
+  WEATHER_GEO_DIRECT: '/api/weather/geo/1.0/direct',
   SERPAPI_SEARCH: '/api/serpapi/search.json',
 }
 

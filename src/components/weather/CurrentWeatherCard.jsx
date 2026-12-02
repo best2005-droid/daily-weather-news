@@ -2,8 +2,8 @@ import { Cloud, MapPin, Star, Sunrise, Sunset } from 'lucide-react'
 import WeatherIcon from './WeatherIcon'
 import {
   formatCityTime,
+  formatLocationSubtitle,
   formatUpdatedAt,
-  getDisplayCityName,
 } from '../../utils/weatherFormatters'
 
 /** เลือกโทนแถบสีอ่อนด้านบนของการ์ดให้สอดคล้องกับสภาพอากาศและช่วงกลางวัน/กลางคืน */
@@ -29,10 +29,19 @@ export default function CurrentWeatherCard({
 }) {
   if (!current) return null
 
-  const thaiName = getDisplayCityName(current.name)
-  const showEnglishSub =
-    current.name && thaiName.toLowerCase() !== current.name.toLowerCase()
+  const titleName = current.displayName || current.name
+  const subtitle = formatLocationSubtitle(current)
   const updatedText = formatUpdatedAt(fetchedAt)
+
+  const favoritePayload = {
+    id: current.locationId,
+    name: current.name,
+    displayName: titleName,
+    country: current.country,
+    state: current.state,
+    lat: current.lat,
+    lon: current.lon,
+  }
 
   return (
     <article
@@ -57,19 +66,20 @@ export default function CurrentWeatherCard({
             )}
           </div>
           <h3 className="truncate text-2xl font-bold tracking-tight text-[#14171A] sm:text-3xl dark:text-[#F0F6FC]">
-            {thaiName}
+            {titleName}
           </h3>
-          <p className="truncate text-xs font-medium text-[#5B6168] dark:text-[#8B949E]">
-            {showEnglishSub ? `${current.name}` : ''}
-            {showEnglishSub && current.country ? `, ${current.country}` : current.country}
-          </p>
+          {subtitle && (
+            <p className="truncate text-xs font-medium text-[#5B6168] dark:text-[#8B949E]">
+              {subtitle}
+            </p>
+          )}
         </div>
 
         <button
           type="button"
-          onClick={() => onToggleFavorite?.(current.name)}
+          onClick={() => onToggleFavorite?.(favoritePayload)}
           aria-pressed={isFavorite}
-          aria-label={isFavorite ? `นำ ${thaiName} ออกจากเมืองโปรด` : `บันทึก ${thaiName} เป็นเมืองโปรด`}
+          aria-label={isFavorite ? `นำ ${titleName} ออกจากเมืองโปรด` : `บันทึก ${titleName} เป็นเมืองโปรด`}
           className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
             isFavorite
               ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'

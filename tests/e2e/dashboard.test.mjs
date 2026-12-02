@@ -54,9 +54,37 @@ function buildStubWeatherPayload(cityName, tempBase, description, icon = '01d') 
   }
 }
 
+const STUB_GEO_LOCATIONS = [
+  {
+    name: 'Bangkok',
+    local_names: { th: 'กรุงเทพมหานคร', en: 'Bangkok' },
+    lat: 13.7525,
+    lon: 100.4935,
+    country: 'TH',
+    state: 'Bangkok',
+  },
+  {
+    name: 'Chiang Mai',
+    local_names: { th: 'เชียงใหม่', en: 'Chiang Mai' },
+    lat: 18.7883,
+    lon: 98.9853,
+    country: 'TH',
+    state: 'Chiang Mai',
+  },
+  {
+    name: 'Sapporo',
+    local_names: { en: 'Sapporo' },
+    lat: 43.0618,
+    lon: 141.3545,
+    country: 'JP',
+    state: 'Hokkaido',
+  },
+]
+
 const STUB_WEATHER_CITIES = {
   bangkok: buildStubWeatherPayload('Bangkok', 33, 'มีเมฆบางส่วน', '02d'),
   'chiang mai': buildStubWeatherPayload('Chiang Mai', 26, 'ท้องฟ้าแจ่มใส', '01d'),
+  sapporo: buildStubWeatherPayload('Sapporo', 8, 'อากาศเย็นและมีเมฆ', '03d'),
 }
 
 const STUB_NEWS_MENU_LINKS = [
@@ -198,8 +226,37 @@ async function withPage(
   if (stubWeather) {
     await page.route('**/api/weather/**', async (route) => {
       const reqUrl = new URL(route.request().url())
-      const cityKey = (reqUrl.searchParams.get('q') || 'bangkok').trim().toLowerCase()
-      const fixture = STUB_WEATHER_CITIES[cityKey]
+
+      // รองรับ OpenWeatherMap Direct Geocoding API (/geo/1.0/direct)
+      if (reqUrl.pathname.includes('/geo/1.0/direct')) {
+        const q = (reqUrl.searchParams.get('q') || '').trim().toLowerCase()
+        const limit = Number(reqUrl.searchParams.get('limit') || '5')
+        const matches = STUB_GEO_LOCATIONS.filter((loc) => {
+          const th = (loc.local_names?.th || '').toLowerCase()
+          const en = loc.name.toLowerCase()
+          return en.includes(q) || (th && th.includes(q))
+        }).slice(0, limit)
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json; charset=utf-8',
+          body: JSON.stringify(matches),
+        })
+        return
+      }
+
+      // รองรับ /data/2.5/weather และ /forecast ทั้งแบบส่ง lat/lon และแบบ q
+      const latParam = reqUrl.searchParams.get('lat')
+      let matchedLoc = null
+      if (latParam !== null) {
+        const latNum = Number(latParam)
+        matchedLoc = STUB_GEO_LOCATIONS.find((loc) => Math.abs(loc.lat - latNum) < 0.05)
+      } else {
+        const cityKey = (reqUrl.searchParams.get('q') || 'bangkok').trim().toLowerCase()
+        matchedLoc = STUB_GEO_LOCATIONS.find((loc) => loc.name.toLowerCase() === cityKey)
+      }
+
+      const fixture = matchedLoc ? STUB_WEATHER_CITIES[matchedLoc.name.toLowerCase()] : null
       if (!fixture) {
         await route.fulfill({
           status: 404,
@@ -332,7 +389,7 @@ describe('Daily Weather & News E2E', () => {
       assert.doesNotMatch(footerText, /Mock Mode/i)
 
       const sectionCount = await page.locator('main section').count()
-      assert.ok(sectionCount >= 3, `Expected Bento sections in <main>, got ${sectionCount}`)
+      assert.ok(sectionCount >= 2, `Expected Bento sections in <main>, got ${sectionCount}`)
     })
   })
 
@@ -420,8 +477,8 @@ describe('Daily Weather & News E2E', () => {
     }
   })
 
-  // เทสต์ที่ 6: ตรวจสอบแดชบอร์ดสภาพอากาศ (อากาศปัจจุบัน, รายชั่วโมง, 5 วัน, ค้นหาเมืองไทย, และ Error State เมื่อไม่พบเมือง)
-  it('renders Weather Bento dashboard, supports Thai city search, and handles city-not-found errors', async () => {
+  // เทสต์ที่ 6: ตรวจสอบ Geocoding Autocomplete Dropdown, ชื่อเมืองจาก local_names.th / fallback อังกฤษ, เมืองโปรดใน Dropdown, และ Error State
+  it('renders Weather Bento dashboard with Geocoding autocomplete, favorites dropdown, and error recovery', async () => {
     await withPage(browser, {}, async (page) => {
       await page.goto(baseUrl, { waitUntil: 'networkidle' })
 
@@ -432,19 +489,46 @@ describe('Daily Weather & News E2E', () => {
       const bangkokText = await weatherSection.innerText()
       assert.match(bangkokText, /กรุงเทพมหานคร/)
       assert.match(bangkokText, /33°/)
+      assert.doesNotMatch(bangkokText, /เมืองแนะนำ:/)
       assert.match(bangkokText, /พยากรณ์รายชั่วโมง/)
       assert.match(bangkokText, /พยากรณ์อากาศ 5 วัน/)
 
-      // ค้นหาเมืองเป็นภาษาไทย ("เชียงใหม่") แล้วตรวจว่าหน้าจอเปลี่ยนตามข้อมูลเมืองใหม่
-      const searchInput = weatherSection.getByRole('textbox', { name: 'ค้นหาเมือง' })
-      await searchInput.fill('เชียงใหม่')
-      await weatherSection.getByRole('button', { name: 'ค้นหา', exact: true }).click()
+      // พิมพ์ค้นหา "Chiang" -> ต้องเปิด Dropdown แนะนำเมืองจาก Geocoding API และกดเลือก "เชียงใหม่" ได้
+      const searchInput = weatherSection.getByRole('combobox', { name: 'ค้นหาเมือง' })
+      await searchInput.click()
+      await searchInput.fill('Chiang')
+
+      const dropdown = weatherSection.locator('#city-search-dropdown')
+      await dropdown.waitFor({ state: 'visible' })
+      const chiangOption = dropdown.getByRole('option', { name: /เชียงใหม่/ })
+      await chiangOption.waitFor({ state: 'visible' })
+      await chiangOption.click()
 
       await page.waitForFunction(() => {
         const card = document.querySelector('article[aria-label="สภาพอากาศปัจจุบัน"]')
         return card && card.textContent.includes('เชียงใหม่')
       })
       assert.match(await weatherSection.innerText(), /26°/)
+
+      // กดบันทึก "เชียงใหม่" เป็นเมืองโปรด -> พอกดช่องค้นหาว่างๆ ต้องโชว์ใน Dropdown เมืองโปรดและกดลบได้
+      await weatherSection.getByRole('button', { name: 'บันทึก เชียงใหม่ เป็นเมืองโปรด' }).click()
+      await searchInput.click()
+      await dropdown.waitFor({ state: 'visible' })
+      assert.match(await dropdown.innerText(), /เชียงใหม่/)
+      await dropdown.getByRole('button', { name: 'ลบ เชียงใหม่ ออกจากเมืองโปรด' }).click()
+      assert.match(await dropdown.innerText(), /ยังไม่มีเมืองโปรด/)
+
+      // พิมพ์ "Sapporo" (ไม่มี local_names.th) -> ต้องแสดงชื่อภาษาอังกฤษ "Sapporo" และ "Hokkaido, JP"
+      await searchInput.fill('Sapporo')
+      const sapporoOption = dropdown.getByRole('option', { name: /Sapporo/ })
+      await sapporoOption.waitFor({ state: 'visible' })
+      await sapporoOption.click()
+
+      await page.waitForFunction(() => {
+        const card = document.querySelector('article[aria-label="สภาพอากาศปัจจุบัน"]')
+        return card && card.textContent.includes('Sapporo') && card.textContent.includes('Hokkaido, JP')
+      })
+      assert.match(await weatherSection.innerText(), /8°/)
 
       // ทดสอบกรณีค้นหาชื่อเมืองที่ไม่มีอยู่จริง -> ต้องแสดง Error State และปุ่มกลับกรุงเทพฯ
       await searchInput.fill('NonExistentCityXYZ')

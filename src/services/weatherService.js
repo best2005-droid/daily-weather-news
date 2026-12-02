@@ -5,9 +5,11 @@ import {
   getOpenWeatherApiKey,
 } from './apiConfig'
 
-// แคชข้อมูลสภาพอากาศในหน่วยความจำ 5 นาที เพื่อลดการยิง API ซ้ำเมื่อสลับดูเมืองโปรดไปมา
+// แคชข้อมูลสภาพอากาศ 5 นาที และผลค้นหาพิกัดเมือง 10 นาที เพื่อลดการยิง OpenWeatherMap ซ้ำ
 const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000
+const GEO_CACHE_TTL_MS = 10 * 60 * 1000
 const weatherCache = new Map()
+const geoCache = new Map()
 
 /**
  * แปลงเวลา Unix (UTC) ให้เป็นวันที่ YYYY-MM-DD ตาม Timezone ของเมืองปลายทาง
@@ -83,18 +85,105 @@ async function fetchJson(url, city, signal) {
   return payload
 }
 
+/** แปลงข้อมูลเมืองจาก OpenWeatherMap Geocoding API โดยดึงชื่อไทยจาก local_names.th เป็นหลัก (ถ้าไม่มีใช้ชื่ออังกฤษ) */
+function normalizeGeoResult(item) {
+  const lat = Number(item?.lat)
+  const lon = Number(item?.lon)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+
+  const name = typeof item?.name === 'string' ? item.name.trim() : ''
+  const thaiName =
+    typeof item?.local_names?.th === 'string' ? item.local_names.th.trim() : ''
+
+  if (!name && !thaiName) return null
+
+  return {
+    id: `${lat.toFixed(4)},${lon.toFixed(4)}`,
+    name: name || thaiName,
+    displayName: thaiName || name,
+    country: typeof item?.country === 'string' ? item.country.trim() : '',
+    state: typeof item?.state === 'string' ? item.state.trim() : '',
+    lat,
+    lon,
+  }
+}
+
+/**
+ * ค้นหารายชื่อเมืองทั่วโลกจาก OpenWeatherMap Direct Geocoding (`/geo/1.0/direct`)
+ * รองรับทั้งภาษาไทยและภาษาอังกฤษ คืนค่าเป็นรายการที่ไม่ซ้ำกันพร้อมชื่อภาษาไทยจาก `local_names.th`
+ */
+export async function searchCities(
+  query,
+  { limit = 5, allowShortQuery = false, signal } = {},
+) {
+  const cleaned = String(query || '').trim().replace(/\s+/g, ' ')
+  if (!cleaned || (!allowShortQuery && cleaned.length < 2)) {
+    return []
+  }
+
+  const apiKey = getOpenWeatherApiKey()
+  const cacheKey = `${cleaned.toLowerCase()}::${limit}`
+  const cached = geoCache.get(cacheKey)
+  if (cached && Date.now() - cached.fetchedAt < GEO_CACHE_TTL_MS) {
+    return cached.items
+  }
+
+  const params = new URLSearchParams({
+    q: cleaned,
+    limit: String(limit),
+    appid: apiKey,
+  })
+
+  const rawList = await fetchJson(
+    `${API_ENDPOINTS.WEATHER_GEO_DIRECT}?${params.toString()}`,
+    cleaned,
+    signal,
+  )
+
+  const seen = new Set()
+  const items = []
+  if (Array.isArray(rawList)) {
+    for (const rawItem of rawList) {
+      const normalized = normalizeGeoResult(rawItem)
+      if (!normalized) continue
+      const dedupeKey = `${normalized.name.toLowerCase()}::${normalized.state.toLowerCase()}::${normalized.country.toLowerCase()}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+      items.push(normalized)
+    }
+  }
+
+  geoCache.set(cacheKey, { items, fetchedAt: Date.now() })
+  return items
+}
+
 /**
  * แปลง JSON ดิบจาก OpenWeatherMap 2.5 (`/weather` และ `/forecast`) เป็นโครงสร้างสำหรับ Bento UI
  * แปลงความเร็วลม m/s -> km/h (* 3.6), ทัศนวิสัย เมตร -> กม. และจัดกลุ่มพยากรณ์ทุก 3 ชม. เป็น 5 วันท้องถิ่น
  */
-export function normalizeWeatherResponse(currentRaw, forecastRaw) {
+export function normalizeWeatherResponse(currentRaw, forecastRaw, locationMeta = null) {
   const timezone = currentRaw?.timezone ?? forecastRaw?.city?.timezone ?? 0
   const currentWeather = currentRaw?.weather?.[0] ?? {}
   const forecastList = Array.isArray(forecastRaw?.list) ? forecastRaw.list : []
 
+  const name = locationMeta?.name || currentRaw?.name || forecastRaw?.city?.name || 'Unknown'
+  const displayName = locationMeta?.displayName || name
+  const lat = locationMeta?.lat ?? currentRaw?.coord?.lat ?? null
+  const lon = locationMeta?.lon ?? currentRaw?.coord?.lon ?? null
+  const locationId =
+    locationMeta?.id ||
+    (typeof lat === 'number' && typeof lon === 'number'
+      ? `${lat.toFixed(4)},${lon.toFixed(4)}`
+      : name.toLowerCase())
+
   const current = {
-    name: currentRaw?.name || forecastRaw?.city?.name || 'ไม่ระบุเมือง',
-    country: currentRaw?.sys?.country || forecastRaw?.city?.country || '',
+    locationId,
+    name,
+    displayName,
+    country: locationMeta?.country || currentRaw?.sys?.country || forecastRaw?.city?.country || '',
+    state: locationMeta?.state || '',
+    lat,
+    lon,
     dt: currentRaw?.dt ?? Math.floor(Date.now() / 1000),
     timezone,
     sunrise: currentRaw?.sys?.sunrise ?? forecastRaw?.city?.sunrise ?? null,
@@ -194,15 +283,51 @@ export function normalizeWeatherResponse(currentRaw, forecastRaw) {
   }
 }
 
-/** ดึงข้อมูลอากาศปัจจุบันและพยากรณ์ 5 วันของ `city` แบบขนานผ่าน Proxy `/api/weather` (รองรับแคชและบังคับรีเฟรช) */
+/**
+ * ดึงข้อมูลอากาศปัจจุบันและพยากรณ์ 5 วันผ่าน Proxy `/api/weather` โดยใช้พิกัด `lat`/`lon`
+ * หากส่งมาเป็นชื่อเมือง (string) ระบบจะแปลงเป็นพิกัดและชื่อไทยผ่าน Geocoding API ก่อนอัตโนมัติ
+ */
 export async function fetchWeatherByCity(
-  city = 'Bangkok',
+  cityOrLocation = 'Bangkok',
   { forceRefresh = false, signal } = {},
 ) {
   const apiKey = getOpenWeatherApiKey()
-  const normalizedCity = String(city || 'Bangkok').trim() || 'Bangkok'
-  const cacheKey = normalizedCity.toLowerCase()
 
+  let resolvedLocation = null
+  if (
+    cityOrLocation &&
+    typeof cityOrLocation === 'object' &&
+    Number.isFinite(Number(cityOrLocation.lat)) &&
+    Number.isFinite(Number(cityOrLocation.lon))
+  ) {
+    const lat = Number(cityOrLocation.lat)
+    const lon = Number(cityOrLocation.lon)
+    resolvedLocation = {
+      id: cityOrLocation.id || `${lat.toFixed(4)},${lon.toFixed(4)}`,
+      name: cityOrLocation.name || 'Unknown',
+      displayName: cityOrLocation.displayName || cityOrLocation.name || 'Unknown',
+      country: cityOrLocation.country || '',
+      state: cityOrLocation.state || '',
+      lat,
+      lon,
+    }
+  } else {
+    const queryText = String(cityOrLocation || 'Bangkok').trim() || 'Bangkok'
+    const matches = await searchCities(queryText, {
+      limit: 1,
+      allowShortQuery: true,
+      signal,
+    })
+    if (matches.length === 0) {
+      throw new ApiServiceError(
+        `ไม่พบข้อมูลสภาพอากาศของเมือง "${queryText}" กรุณาลองตรวจสอบชื่อเมืองอีกครั้ง`,
+        { code: API_ERROR_CODES.CITY_NOT_FOUND, service: 'weather', status: 404 },
+      )
+    }
+    resolvedLocation = matches[0]
+  }
+
+  const cacheKey = `${resolvedLocation.lat.toFixed(3)},${resolvedLocation.lon.toFixed(3)}`
   if (!forceRefresh) {
     const cached = weatherCache.get(cacheKey)
     if (cached && Date.now() - cached.fetchedAt < WEATHER_CACHE_TTL_MS) {
@@ -211,7 +336,8 @@ export async function fetchWeatherByCity(
   }
 
   const params = new URLSearchParams({
-    q: normalizedCity,
+    lat: String(resolvedLocation.lat),
+    lon: String(resolvedLocation.lon),
     units: 'metric',
     lang: 'th',
     appid: apiKey,
@@ -221,16 +347,17 @@ export async function fetchWeatherByCity(
   const forecastUrl = `${API_ENDPOINTS.WEATHER_BASE}/forecast?${params.toString()}`
 
   const [currentRaw, forecastRaw] = await Promise.all([
-    fetchJson(currentUrl, normalizedCity, signal),
-    fetchJson(forecastUrl, normalizedCity, signal),
+    fetchJson(currentUrl, resolvedLocation.displayName, signal),
+    fetchJson(forecastUrl, resolvedLocation.displayName, signal),
   ])
 
-  const normalized = normalizeWeatherResponse(currentRaw, forecastRaw)
+  const normalized = normalizeWeatherResponse(currentRaw, forecastRaw, resolvedLocation)
   weatherCache.set(cacheKey, normalized)
   return normalized
 }
 
-/** ล้างแคชข้อมูลสภาพอากาศทั้งหมดในหน่วยความจำ */
+/** ล้างแคชข้อมูลสภาพอากาศและแคชการค้นหาเมืองทั้งหมดในหน่วยความจำ */
 export function clearWeatherCache() {
   weatherCache.clear()
+  geoCache.clear()
 }
