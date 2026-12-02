@@ -1,4 +1,5 @@
 @import "tailwindcss";
+/* บังคับให้ Tailwind v4 สลับ Dark Mode ตามคลาส .dark บน <html> แทนการอิงตั้งค่า OS อย่างเดียว */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

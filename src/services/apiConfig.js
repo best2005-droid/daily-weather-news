@@ -1,8 +1,10 @@
+/** เส้นทาง Proxy ภายในที่ vite.config.js ส่งต่อไปยัง API จริงทั้งตอน dev และ preview */
 export const API_ENDPOINTS = {
   WEATHER_BASE: '/api/weather/data/2.5',
   SERPAPI_SEARCH: '/api/serpapi/search.json',
 }
 
+/** รหัส Error มาตรฐาน เพื่อให้ชั้น UI แยกแสดงวิธีแก้ไขได้ตรงจุด (เช่น ขาด Key, ไม่พบเมือง, โควตาเต็ม) */
 export const API_ERROR_CODES = {
   MISSING_API_KEY: 'MISSING_API_KEY',
   CITY_NOT_FOUND: 'CITY_NOT_FOUND',
@@ -12,6 +14,7 @@ export const API_ERROR_CODES = {
   API_ERROR: 'API_ERROR',
 }
 
+/** คลาส Error เฉพาะของ Service Layer ที่พกรหัส error code, ชื่อบริการ และ HTTP status ไปด้วย */
 export class ApiServiceError extends Error {
   constructor(message, { code = API_ERROR_CODES.API_ERROR, service = 'api', status = null } = {}) {
     super(message)
@@ -22,11 +25,13 @@ export class ApiServiceError extends Error {
   }
 }
 
+/** อ่านค่าตัวแปรสภาพแวดล้อมของ Vite และตัดช่องว่างหัว-ท้ายออกอย่างปลอดภัย */
 function readEnvValue(key) {
   const raw = import.meta.env?.[key]
   return typeof raw === 'string' ? raw.trim() : ''
 }
 
+/** ตรวจสอบว่าตั้งค่า API Key ทั้ง 2 ตัวใน .env ครบหรือไม่ เพื่อให้ Header/App แสดงสถานะได้ถูกต้อง */
 export function getApiKeyStatus() {
   const hasWeatherKey = readEnvValue('VITE_OPENWEATHER_API_KEY').length > 0
   const hasNewsKey = readEnvValue('VITE_SERPAPI_KEY').length > 0
@@ -47,6 +52,7 @@ export function getApiKeyStatus() {
   }
 }
 
+/** ดึง API Key ของ OpenWeatherMap หรือโยน ApiServiceError (MISSING_API_KEY) หากยังไม่ได้ตั้งค่า */
 export function getOpenWeatherApiKey() {
   const key = readEnvValue('VITE_OPENWEATHER_API_KEY')
   if (!key) {
@@ -58,6 +64,7 @@ export function getOpenWeatherApiKey() {
   return key
 }
 
+/** ดึง API Key ของ SerpApi หรือโยน ApiServiceError (MISSING_API_KEY) หากยังไม่ได้ตั้งค่า */
 export function getSerpApiKey() {
   const key = readEnvValue('VITE_SERPAPI_KEY')
   if (!key) {

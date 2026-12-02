@@ -5,9 +5,14 @@ import {
   getOpenWeatherApiKey,
 } from './apiConfig'
 
+// แคชข้อมูลสภาพอากาศในหน่วยความจำ 5 นาที เพื่อลดการยิง API ซ้ำเมื่อสลับดูเมืองโปรดไปมา
 const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000
 const weatherCache = new Map()
 
+/**
+ * แปลงเวลา Unix (UTC) ให้เป็นวันที่ YYYY-MM-DD ตาม Timezone ของเมืองปลายทาง
+ * โดยบวก timezoneOffsetSeconds เข้าไปก่อนแล้วอ่านค่าด้วย getUTC* แทนเวลาเครื่องผู้ใช้
+ */
 function toCityDateKey(unixSeconds, timezoneOffsetSeconds = 0) {
   const shifted = new Date((unixSeconds + timezoneOffsetSeconds) * 1000)
   const year = shifted.getUTCFullYear()
@@ -16,11 +21,13 @@ function toCityDateKey(unixSeconds, timezoneOffsetSeconds = 0) {
   return `${year}-${month}-${day}`
 }
 
+/** คำนวณชั่วโมงท้องถิ่น (0-23) ของเมืองปลายทาง เพื่อใช้เลือกไอคอนพยากรณ์ช่วงใกล้เที่ยง */
 function toCityHour(unixSeconds, timezoneOffsetSeconds = 0) {
   const shifted = new Date((unixSeconds + timezoneOffsetSeconds) * 1000)
   return shifted.getUTCHours()
 }
 
+/** แปลง HTTP status ของ OpenWeatherMap (401, 404, 429) เป็น ApiServiceError พร้อมข้อความภาษาไทย */
 function mapWeatherHttpError(status, payload, city) {
   const detail = payload?.message ? ` (${payload.message})` : ''
   if (status === 401) {
@@ -47,6 +54,7 @@ function mapWeatherHttpError(status, payload, city) {
   )
 }
 
+/** ยิง fetch ไปยัง URL ที่กำหนด พร้อมดัก AbortError, ปัญหาเครือข่าย และแปลง Error HTTP ให้เป็นมาตรฐานเดียว */
 async function fetchJson(url, city, signal) {
   let response
   try {
@@ -75,6 +83,10 @@ async function fetchJson(url, city, signal) {
   return payload
 }
 
+/**
+ * แปลง JSON ดิบจาก OpenWeatherMap 2.5 (`/weather` และ `/forecast`) เป็นโครงสร้างสำหรับ Bento UI
+ * แปลงความเร็วลม m/s -> km/h (* 3.6), ทัศนวิสัย เมตร -> กม. และจัดกลุ่มพยากรณ์ทุก 3 ชม. เป็น 5 วันท้องถิ่น
+ */
 export function normalizeWeatherResponse(currentRaw, forecastRaw) {
   const timezone = currentRaw?.timezone ?? forecastRaw?.city?.timezone ?? 0
   const currentWeather = currentRaw?.weather?.[0] ?? {}
@@ -155,6 +167,7 @@ export function normalizeWeatherResponse(currentRaw, forecastRaw) {
       entry.tempMin = Math.min(entry.tempMin, tempMin)
       entry.tempMax = Math.max(entry.tempMax, tempMax)
       entry.maxPopPercent = Math.max(entry.maxPopPercent, popPercent)
+      // เลือกช่วงเวลาที่ใกล้ 12:00 น. ของเมืองนั้นที่สุดมาเป็นไอคอนและคำอธิบายตัวแทนของวัน
       if (distanceFromNoon < entry._noonDistance) {
         entry.dt = item.dt
         entry.icon = w.icon ?? entry.icon
@@ -181,6 +194,7 @@ export function normalizeWeatherResponse(currentRaw, forecastRaw) {
   }
 }
 
+/** ดึงข้อมูลอากาศปัจจุบันและพยากรณ์ 5 วันของ `city` แบบขนานผ่าน Proxy `/api/weather` (รองรับแคชและบังคับรีเฟรช) */
 export async function fetchWeatherByCity(
   city = 'Bangkok',
   { forceRefresh = false, signal } = {},
@@ -216,6 +230,7 @@ export async function fetchWeatherByCity(
   return normalized
 }
 
+/** ล้างแคชข้อมูลสภาพอากาศทั้งหมดในหน่วยความจำ */
 export function clearWeatherCache() {
   weatherCache.clear()
 }

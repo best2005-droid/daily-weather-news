@@ -5,10 +5,12 @@ import {
   getSerpApiKey,
 } from './apiConfig'
 
+// แคชรายการข่าวไว้ 10 นาทีทั้งใน Memory และ sessionStorage เพื่อประหยัดโควตา Free Tier ของ SerpApi
 const NEWS_CACHE_TTL_MS = 10 * 60 * 1000
 const SESSION_CACHE_PREFIX = 'dwn_news_cache_v1:'
 const newsMemoryCache = new Map()
 
+/** อ่านแคชข่าวจาก sessionStorage และลบทิ้งอัตโนมัติหากเกินอายุ NEWS_CACHE_TTL_MS */
 function readSessionCache(cacheKey) {
   try {
     if (typeof window === 'undefined') return null
@@ -26,15 +28,17 @@ function readSessionCache(cacheKey) {
   }
 }
 
+/** บันทึกแคชข่าวลง sessionStorage โดยดัก error กรณีพื้นที่เต็มหรือถูกปิดสิทธิ์ใช้งาน */
 function writeSessionCache(cacheKey, data) {
   try {
     if (typeof window === 'undefined') return
     window.sessionStorage.setItem(`${SESSION_CACHE_PREFIX}${cacheKey}`, JSON.stringify(data))
   } catch {
-    // Ignore storage quota or SecurityError in restricted browsing contexts
+    // ข้าม error เมื่อพื้นที่เต็มหรือเบราว์เซอร์บล็อก storage ในโหมดจำกัดสิทธิ์
   }
 }
 
+/** ปรับข้อมูลสำนักข่าวจาก SerpApi (ซึ่งอาจส่งมาเป็น string หรือ object) ให้เป็น `{ name, icon }` เสมอ */
 function normalizeSource(source) {
   if (!source) {
     return { name: 'แหล่งข่าวไม่ระบุ', icon: '' }
@@ -48,6 +52,7 @@ function normalizeSource(source) {
   }
 }
 
+/** สร้างรหัสข่าวเฉพาะจาก URL ต้นทาง (หรือ fallback จากหัวข้อและวันที่) เพื่อใช้อ้างอิงตอน Bookmark */
 function buildArticleId(article, fallbackIndex) {
   if (article?.link) {
     return article.link
@@ -55,6 +60,7 @@ function buildArticleId(article, fallbackIndex) {
   return `${article?.title || 'article'}-${article?.date || fallbackIndex}`
 }
 
+/** แปลงข้อมูลข่าว 1 ชิ้นจากโครงสร้างดิบของ Google News ให้อยู่ในรูปแบบมาตรฐานสำหรับ UI */
 function normalizeSingleArticle(raw, index, categoryLabel = '') {
   const source = normalizeSource(raw?.source)
   return {
@@ -72,6 +78,10 @@ function normalizeSingleArticle(raw, index, categoryLabel = '') {
   }
 }
 
+/**
+ * แปลงรายการ `news_results` จาก SerpApi ให้เป็นรูปแบบเดียวกัน
+ * รองรับทั้งข่าวเดี่ยว (`highlight` หรือรายการตรง) และกลุ่มข่าวที่มีข่าวย่อย (`stories`)
+ */
 export function normalizeNewsResults(rawResults = [], categoryLabel = '') {
   if (!Array.isArray(rawResults)) return []
 
@@ -99,6 +109,7 @@ export function normalizeNewsResults(rawResults = [], categoryLabel = '') {
   return normalized
 }
 
+/** ดึงรายการหมวดหมู่ข่าวภาษาไทย (`menu_links` ที่มี `topic_token`) จากผลลัพธ์หน้าแรกของ Google News */
 export function normalizeMenuLinks(rawMenuLinks = []) {
   if (!Array.isArray(rawMenuLinks)) return []
   return rawMenuLinks
@@ -109,6 +120,7 @@ export function normalizeMenuLinks(rawMenuLinks = []) {
     }))
 }
 
+/** แปลงข้อผิดพลาดจาก SerpApi (เช่น Key ผิด หรือโควตาหมด) ให้เป็น ApiServiceError พร้อมข้อความภาษาไทย */
 function mapSerpApiError(status, payload) {
   const rawError = typeof payload?.error === 'string' ? payload.error : ''
   const lower = rawError.toLowerCase()
@@ -133,6 +145,10 @@ function mapSerpApiError(status, payload) {
   )
 }
 
+/**
+ * ดึงข่าวรายวันภาษาไทย (หน้าแรก, หมวดหมู่จาก `topicToken`, หรือค้นหาด้วย `query`) ผ่าน Proxy `/api/serpapi`
+ * ตามกติกาของ SerpApi ห้ามส่ง `q` พร้อม `topic_token` ดังนั้นถ้ามี `query` ระบบจะเคลียร์ `topicToken` ออกอัตโนมัติ
+ */
 export async function fetchDailyNews({
   topicToken = '',
   query = '',
@@ -210,6 +226,7 @@ export async function fetchDailyNews({
   return result
 }
 
+/** ล้างแคชข่าวทั้งหมดทั้งใน Memory และ sessionStorage */
 export function clearNewsCache() {
   newsMemoryCache.clear()
   try {
@@ -223,6 +240,6 @@ export function clearNewsCache() {
     }
     keysToRemove.forEach((key) => window.sessionStorage.removeItem(key))
   } catch {
-    // Ignore storage access errors
+    // ข้าม error หากเข้าถึง sessionStorage ไม่ได้
   }
 }

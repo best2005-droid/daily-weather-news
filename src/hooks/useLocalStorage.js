@@ -4,6 +4,10 @@ function resolveInitialValue(initialValue) {
   return typeof initialValue === 'function' ? initialValue() : initialValue
 }
 
+/**
+ * เชื่อมต่อ React state กับ window.localStorage ตาม key ที่กำหนด
+ * ต้องเข้าถึง window.localStorage ภายใน try/catch เพราะบางโหมด (เช่น sandboxed iframe) แค่เรียก property ก็โยน SecurityError ได้
+ */
 export function useLocalStorage(key, initialValue) {
   const [storedValue, setStoredValue] = useState(() => {
     const fallback = resolveInitialValue(initialValue)

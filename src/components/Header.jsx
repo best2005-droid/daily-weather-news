@@ -9,6 +9,10 @@ const thaiDateFormatter = new Intl.DateTimeFormat('th-TH', {
   year: 'numeric',
 })
 
+/**
+ * จัดรูปแบบวันที่ปัจจุบันตามเวลาท้องถิ่นสำหรับ Header และ <time dateTime>
+ * แยกอ่านปี/เดือน/วันท้องถิ่นแทน toISOString() เพื่อไม่ให้วันที่ย้อนหลัง 1 วันในช่วง 00:00-06:59 น. (UTC+7)
+ */
 function getCurrentDateDisplay() {
   const now = new Date()
   const year = now.getFullYear()
