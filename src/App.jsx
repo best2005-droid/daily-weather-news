@@ -1,6 +1,7 @@
-import { CheckCircle2, CloudSun, Compass, KeyRound, Newspaper, Sparkles } from 'lucide-react'
+import { CheckCircle2, Compass, KeyRound, Newspaper, Sparkles } from 'lucide-react'
 import Footer from './components/Footer'
 import Header from './components/Header'
+import WeatherSection from './components/weather/WeatherSection'
 import { useTheme } from './hooks/useTheme'
 import { getApiKeyStatus } from './services/apiConfig'
 
@@ -64,49 +65,7 @@ export default function App() {
             </div>
           </section>
 
-          <section
-            aria-label="พื้นที่แสดงผลสภาพอากาศหลัก"
-            className="min-w-0 rounded-2xl border border-[#E6E2D8] bg-[#FFFFFF] p-6 shadow-xs transition-colors duration-200 lg:col-span-7 dark:border-[#262C36] dark:bg-[#161B22]"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E6E2D8] bg-[#F7F6F2] dark:border-[#262C36] dark:bg-[#0E1116]">
-                  <CloudSun className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#5B6168] dark:text-[#8B949E]">
-                    Weather Bento Hero
-                  </p>
-                  <h3 className="truncate text-lg font-bold">
-                    สภาพอากาศปัจจุบัน — กรุงเทพมหานคร
-                  </h3>
-                </div>
-              </div>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-[#5B6168] dark:text-[#8B949E]">
-              พื้นที่สำหรับแสดงอุณหภูมิปัจจุบัน สภาพอากาศท้องถิ่นจาก OpenWeatherMap และระบบปักหมุดเมืองโปรดในระยะถัดไป
-            </p>
-          </section>
-
-          <section
-            aria-label="พื้นที่แสดงตัวชี้วัดและพยากรณ์อากาศ"
-            className="min-w-0 rounded-2xl border border-[#E6E2D8] bg-[#FFFFFF] p-6 shadow-xs transition-colors duration-200 lg:col-span-5 dark:border-[#262C36] dark:bg-[#161B22]"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5B6168] dark:text-[#8B949E]">
-              Metrics &amp; 5-Day Forecast
-            </p>
-            <h3 className="mt-1 text-lg font-bold">
-              ตัวชี้วัดสำคัญและพยากรณ์ล่วงหน้า
-            </h3>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-[#5B6168] dark:text-[#8B949E]">
-              <div className="min-w-0 rounded-xl border border-[#E6E2D8] bg-[#F7F6F2] p-3 dark:border-[#262C36] dark:bg-[#0E1116]">
-                ความชื้นสัมพัทธ์ &amp; แรงลม
-              </div>
-              <div className="min-w-0 rounded-xl border border-[#E6E2D8] bg-[#F7F6F2] p-3 dark:border-[#262C36] dark:bg-[#0E1116]">
-                ทัศนวิสัย &amp; ความกดอากาศ
-              </div>
-            </div>
-          </section>
+          <WeatherSection />
 
           <section
             aria-label="พื้นที่แสดงข่าวเด่นประจำวัน"
