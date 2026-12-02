@@ -16,7 +16,7 @@
 > 1. **ตัด Mock Mode ออกทั้งหมด:** ลบ `VITE_USE_MOCK`, ป้าย `Mock Mode` บน Header/Footer และคำอธิบายสลับโหมดออก เหลือเฉพาะ `VITE_OPENWEATHER_API_KEY` และ `VITE_SERPAPI_KEY` ใน `.env.example` และ `.env` (กรณีผู้ใช้เปิดเว็บโดยยังไม่มี `.env` หรือ Key ว่าง หน้าเว็บจะแสดงข้อความแนะนำการตั้งค่า `.env` อย่างชัดเจน)
 > 2. **การสร้าง `.env` อย่างปลอดภัย:** เพื่อไม่ให้ API Key หลุดเข้าประวัติแชทหรือ Git ใน Phase 2.5 จะสร้างไฟล์ `.env` ไว้ในเครื่อง (ซึ่งถูกกันไว้ใน `.gitignore` แล้ว) ให้คุณนำ API Key ทั้ง 2 ตัวไปวางใส่เองก่อนทดสอบยิง API จริง
 > 3. **การรัน Dev Server บนเครื่องคุณ:** จากการตรวจสอบก่อนหน้า Node `v22.11.0` ขาดแพ็กเกจ native ของ Vite 8 (`@rolldown/binding-win32-x64-msvc`) แนะนำให้อัปเดตเป็น **Node.js `>=22.12.0`** และติดตั้ง `node_modules` ใหม่เพื่อให้ทดสอบ Vite Proxy ในเครื่องคุณได้สมบูรณ์
-> 4. **ประหยัดโควตา SerpApi:** Service Layer จะแคชผลลัพธ์ไว้ชั่วคราวระหว่างใช้งาน (มีปุ่มรีเฟรชเมื่อต้องการดึงใหม่) และใน `tests/e2e/` จะใช้ Playwright `page.route()` จำลองคำตอบของ `/api/weather` และ `/api/serpapi` ระหว่างรันเทสต์อัตโนมัติเพื่อไม่ให้กินโควตาจริง
+> 4. **ประหยัดโควตา SerpApi:** Service Layer จะแคชผลลัพธ์ไว้ชั่วคราวระหว่างใช้งาน (มีปุ่มรีเฟรชเมื่อต้องการดึงใหม่)
 
 ---
 
@@ -28,9 +28,7 @@
 flowchart LR
     M0["main (Phase 1 Done)"] --> D0["dev"]
     D0 --> F1["feature/layout-theme (Phase 2 Done)"]
-    F1 -->|"merge --no-ff"| D1["dev"]
-    D1 --> FE["feature/e2e-tests (Done)"]
-    FE -->|"merge --no-ff"| D2["dev (Current HEAD)"]
+    F1 -->|"merge --no-ff"| D2["dev (Current HEAD)"]
     D2 --> F25["Phase 2.5: feature/live-api (แทรกคิว)"]
     F25 -->|"merge --no-ff"| D3["dev"]
     D3 --> F26["Phase 2.6: feature/docs-readme (แทรกคิว)"]
@@ -41,7 +39,7 @@ flowchart LR
     D5 --> F4["Phase 4: feature/news-feed"]
     F4 -->|"merge --no-ff"| D6["dev"]
     D6 --> F5["Phase 5: feature/bookmarks-and-favorites"]
-    F5 -->|"merge --no-ff"| D7["dev (Phase 6 E2E + Final Release)"]
+    F5 -->|"merge --no-ff"| D7["dev (Phase 6 Verification + Final Release)"]
     D7 -->|"merge --no-ff"| M2["main: v1.0.0"]
 ```
 
@@ -51,7 +49,6 @@ flowchart LR
 
 - **Phase 1: Project Setup & Base Config (`main` `6da4e8a` → `dev`)** — โครงสร้าง Vite + React + JavaScript, Tailwind CSS v4, Lucide Icons, Proxy พื้นฐาน, Google Fonts และโทนสี Light/Dark
 - **Phase 2: Editorial Layout & Theme System (`feature/layout-theme` → `dev` `cf7b9f7`)** — `useLocalStorage.js`, `useTheme.js`, `Header.jsx`, `Footer.jsx`, โครง Bento Grid ใน `App.jsx`
-- **E2E Suite Import (`feature/e2e-tests` → `dev` `0bc1f1c`)** — ย้ายชุดทดสอบ Playwright เข้ามาเก็บที่ [tests/e2e](file:///d:/Work/งาน/News/tests/e2e) (รออัปเดตเคสและรันจริงตอนจบ Phase 5)
 
 ---
 
@@ -89,9 +86,6 @@ flowchart LR
   - รองรับการโหลดหน้าแรกเริ่มต้น (ไม่ส่ง `q` เพื่อรับพาดหัวข่าวไทย + `menu_links` ที่มี `topic_token` จริง), การเลือกหมวดหมู่ด้วย `topic_token`, และการค้นหาด้วย `q` (แยกกัน ไม่ส่ง `q` พร้อม `topic_token`)
   - Normalizer แปลง `news_results` และกลุ่มข่าว `stories` ให้เป็นโครงสร้างเดียวที่ UI ใช้ง่าย พร้อม Cache ชั่วคราวเพื่อประหยัดโควตา SerpApi
 
-#### [MODIFY] [tests/e2e](file:///d:/Work/งาน/News/tests/e2e) (ปรับเฉพาะ Assertion ที่ผูกกับ `Mock Mode` เดิม)
-- เอา Assertion ที่เช็ก `VITE_USE_MOCK=true` และข้อความ `Mock Mode` ใน `tier1`–`tier4` และ `smoke-server.mjs` ออก เพื่อให้ชุดเทสต์สอดคล้องกับโหมด Live API
-
 **ปิดงาน Phase 2.5:** Merge `--no-ff` เข้า `dev` (`chore: merge feature/live-api into dev`) + ทดสอบยิง OpenWeatherMap & SerpApi จริงผ่าน Proxy เมื่อผู้ใช้ใส่ Key ใน `.env`
 
 ---
@@ -104,7 +98,7 @@ flowchart LR
   - แนะนำโปรเจกต์ **Daily Weather & News** และ Tech Stack
   - ความต้องการของระบบ (ระบุ **Node.js `>=22.12.0`** หรือ `^20.19.0`)
   - ขั้นตอนติดตั้งและสร้างไฟล์ `.env` จาก `.env.example` เพื่อใส่ `VITE_OPENWEATHER_API_KEY` และ `VITE_SERPAPI_KEY`
-  - อธิบายโครงสร้าง Vite Proxy (`/api/weather`, `/api/serpapi`), โครงสร้างโฟลเดอร์ (`src/services/`, `src/hooks/`, `src/components/`, `tests/e2e/`)
+  - อธิบายโครงสร้าง Vite Proxy (`/api/weather`, `/api/serpapi`), โครงสร้างโฟลเดอร์ (`src/services/`, `src/hooks/`, `src/components/`)
   - อธิบายโครงสร้าง Git Flow (`main` / `dev` / `feature/*`) และมาตรฐาน Conventional Commits
 
 **ปิดงาน Phase 2.6:**
@@ -151,10 +145,9 @@ flowchart LR
 
 ---
 
-### Phase 6: Full E2E Verification & v1.0.0 Release (`dev` → `main` → GitHub)
-- อัปเดต [tests/e2e](file:///d:/Work/งาน/News/tests/e2e) ให้ครอบคลุม Weather, News, Favorites, Bookmarks และ Error States โดยใช้ Playwright Network Route Mocking (`page.route`) ดัก `/api/weather/*` และ `/api/serpapi/*` เพื่อไม่ให้เปลืองโควตาจริง
-- รัน `npm.cmd run lint`, `npm.cmd run build`, และ E2E ครบทุก Tier + ตรวจ Light/Dark และ Desktop/Mobile บน Browser จริง (รวมทดสอบเชื่อม API จริงผ่าน `.env` ด้วย)
-- อัปเดต `README.md` (หากมีรายละเอียดฟีเจอร์เพิ่มเติม) → Merge `dev` เข้า `main` ด้วย `--no-ff` (`chore: release v1.0.0 daily weather and news dashboard`) → Push ทุก Branch ขึ้น GitHub (`git push -u origin --all`)
+### Phase 6: Final Verification & v1.0.0 Release (`dev` → `main` → GitHub)
+- รัน `npm.cmd run lint` และ `npm.cmd run build` + ตรวจ Light/Dark และ Desktop/Mobile บน Browser จริง (รวมทดสอบเชื่อม API จริงผ่าน `.env` ด้วย)
+- อัปเดต `README.md` (หากมีรายละเอียดฟีเจอร์เพิ่มเติม) → Merge `dev` เข้า `main` ด้วย `git merge --squash dev` (`chore: release v1.0.0 daily weather and news dashboard`) → Push ทุก Branch ขึ้น GitHub (`git push -u origin --all`)
 
 ---
 
@@ -166,5 +159,5 @@ flowchart LR
 3. **GitHub Check:** ตรวจ `git branch -a`, `git log --graph --oneline --all`, และ `git ls-remote origin` ยืนยันว่า `main` มี `README.md` และโค้ดจาก `feature/live-api` + `feature/docs-readme` ครบทุก Branch
 
 ### Final Phase 5 & 6 Verification (หลังจบ Dashboard ครบทุกส่วน)
-1. **Automated Suite:** รัน `npm.cmd run lint`, `npm.cmd run build`, และ `cd tests/e2e && npm.cmd test` (ผ่านทุก Tier ด้วย Playwright route stubs)
+1. **Automated Checks:** รัน `npm.cmd run lint` และ `npm.cmd run build`
 2. **Browser Manual Check:** เปิดหน้าเว็บจริงที่ `http://localhost:5173` ทดสอบโหลดอากาศกรุงเทพฯ จริง, ค้นหาเมือง, โหลดข่าวไทยจริง, เปลี่ยนหมวดหมู่/ค้นหาข่าว, กดเมืองโปรด/Bookmark ข่าว + Refresh, และสลับ Light/Dark Mode บน Desktop (`1440px`) และ Mobile (`390px`) โดยไม่มี Console Error

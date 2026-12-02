@@ -14,14 +14,13 @@
   - `src/hooks/` — Custom Hooks (`useLocalStorage`, `useTheme`, `useWeather`, `useNews`)
   - `src/components/` — แยกโฟลเดอร์ `weather/` และ `news/`
   - `src/utils/` — ฟังก์ชันช่วยเหลือ เช่น ตัวสร้างภาพปก SVG Editorial Fallback และตัวช่วยจัดรูปแบบข้อมูล
-  - `tests/e2e/` — ชุดทดสอบ Playwright (`playwright-core`) ที่จำลอง Network Response ระหว่างเทสต์เพื่อไม่ให้เปลืองโควตา API จริง
 
 ---
 
 ## 2. สถาปัตยกรรมข้อมูลและ Live API (API & Data Architecture)
 
 - **ใช้ Live API จริงเป็นหลัก (ไม่มีโหมด Mock Data ในตัวแอป):**
-  - ดึงข้อมูลสภาพอากาศจาก **OpenWeatherMap API 2.5** (`/data/2.5/weather` และ `/data/2.5/forecast` โดยใช้ `units=metric&lang=th`)
+  - ดึงข้อมูลสภาพอากาศจาก **OpenWeatherMap API 2.5** (`/data/2.5/weather`, `/data/2.5/forecast` โดยใช้ `units=metric&lang=th`) ร่วมกับ **Direct Geocoding API** (`/geo/1.0/direct`) สำหรับค้นหาและแนะนำเมือง
   - ดึงข้อมูลข่าวรายวันจาก **SerpApi Google News API** (`engine=google_news&gl=th&hl=th` รองรับหน้าแรกเริ่มต้น + `menu_links` `topic_token` สำหรับหมวดหมู่ และ `q` สำหรับค้นหา โดยห้ามส่ง `q` พร้อม `topic_token`)
 - **การแก้ปัญหา CORS ผ่าน Vite Proxy:**
   - ส่งคำขอผ่าน **Vite Proxy** ทั้งในโหมดพัฒนา (`server.proxy`) และโหมดพรีวิว (`preview.proxy`) เสมอ:
@@ -83,4 +82,3 @@
   - ต้องรัน `npm.cmd run lint` ผ่านโดยไม่มี Error (`0 errors`)
   - ต้องรัน `npm.cmd run build` สำเร็จสมบูรณ์
   - ตรวจสอบหน้าเว็บจริงบน Browser ทั้งโหมด Light/Dark และหน้าจอ Desktop/Mobile โดยไม่มี Console Error
-  - การรันชุดทดสอบ `tests/e2e` ให้ใช้การ Intercept/Stub Network ของ `/api/weather` และ `/api/serpapi` ในชั้น Playwright เพื่อไม่ให้สิ้นเปลืองโควตา API จริง

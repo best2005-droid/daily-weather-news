@@ -28,6 +28,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
-# E2E reports
-tests/e2e/reports
