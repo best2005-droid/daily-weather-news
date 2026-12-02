@@ -1,4 +1,3 @@
-import { CheckCircle2, Compass, KeyRound, Sparkles } from 'lucide-react'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import NewsSection from './components/news/NewsSection'
@@ -20,52 +19,6 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
-          <section
-            aria-label="ภาพรวมแดชบอร์ด"
-            className="min-w-0 rounded-2xl border border-[#E6E2D8] bg-[#FFFFFF] p-6 shadow-xs transition-colors duration-200 lg:col-span-12 dark:border-[#262C36] dark:bg-[#161B22]"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5B6168] dark:text-[#8B949E]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Editorial Bento Workspace</span>
-                </div>
-                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                  กรุงเทพมหานคร (Bangkok) และข่าวเด่นประจำวัน
-                </h2>
-                <p className="text-sm text-[#5B6168] dark:text-[#8B949E]">
-                  โครงร่างแดชบอร์ดสภาพอากาศและข่าวสารรายวันในสไตล์ Modern Editorial Bento พร้อมเชื่อมต่อ Live API และระบบสลับธีม Light / Dark Mode
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2 self-start rounded-xl border border-[#E6E2D8] bg-[#F7F6F2] px-3.5 py-2 text-xs font-medium text-[#5B6168] sm:self-center dark:border-[#262C36] dark:bg-[#0E1116] dark:text-[#8B949E]">
-                <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{isDark ? 'Dark Obsidian Theme' : 'Light Warm Paper Theme'}</span>
-              </div>
-            </div>
-
-            <div
-              className={`mt-4 flex flex-col gap-2 rounded-xl border p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between ${
-                apiStatus.isConfigured
-                  ? 'border-emerald-300/70 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
-                  : 'border-amber-300/70 bg-amber-50/70 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200'
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                {apiStatus.isConfigured ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <p className="min-w-0 break-words leading-relaxed">
-                  {apiStatus.isConfigured
-                    ? 'ตรวจพบ API Key ครบทั้ง OpenWeatherMap และ SerpApi พร้อมดึงข้อมูลจริงผ่าน Vite Proxy'
-                    : `ยังไม่ได้ตั้งค่า ${apiStatus.missingKeys.join(', ')} ในไฟล์ .env (คัดลอกจาก .env.example แล้วใส่ API Key เพื่อดึงข้อมูลจริง)`}
-                </p>
-              </div>
-            </div>
-          </section>
-
           <WeatherSection />
 
           <NewsSection />

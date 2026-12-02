@@ -32,22 +32,29 @@ function WeatherLoadingSkeleton() {
   )
 }
 
-/** ส่วนหลักของแดชบอร์ดสภาพอากาศ (ค้นหาเมือง + อากาศปัจจุบัน + ตัวชี้วัด + รายชั่วโมง + พยากรณ์ 5 วัน) */
+/** ส่วนหลักของแดชบอร์ดสภาพอากาศ (ค้นหาเมืองแบบ Autocomplete + เมืองโปรด + อากาศปัจจุบัน + ตัวชี้วัด + รายชั่วโมง + พยากรณ์ 5 วัน) */
 export default function WeatherSection() {
   const {
-    city,
+    selectedTarget,
     weather,
     loading,
     isRefreshing,
     error,
+    favoriteCities,
     selectCity,
     refreshWeather,
     toggleFavoriteCity,
+    removeFavoriteCity,
     isFavoriteCity,
   } = useWeather(DEFAULT_CITY)
 
   const isMissingKeyError = error?.code === API_ERROR_CODES.MISSING_API_KEY
-  const showBackToDefault = city.toLowerCase() !== DEFAULT_CITY.toLowerCase()
+  const activeCityName =
+    typeof selectedTarget === 'string'
+      ? selectedTarget
+      : selectedTarget?.name || weather?.current?.name || ''
+  const showBackToDefault =
+    activeCityName.toLowerCase() !== DEFAULT_CITY.toLowerCase()
 
   return (
     <section
@@ -72,8 +79,9 @@ export default function WeatherSection() {
         </div>
 
         <CitySearchBar
-          activeCity={city}
+          favoriteCities={favoriteCities}
           onSelectCity={selectCity}
+          onRemoveFavorite={removeFavoriteCity}
           onRefresh={refreshWeather}
           isBusy={loading || isRefreshing}
         />
@@ -172,7 +180,7 @@ export default function WeatherSection() {
             <CurrentWeatherCard
               current={weather.current}
               fetchedAt={weather.fetchedAt}
-              isFavorite={isFavoriteCity(weather.current.name)}
+              isFavorite={isFavoriteCity(weather.current)}
               onToggleFavorite={toggleFavoriteCity}
             />
             <WeatherMetricsCard current={weather.current} />

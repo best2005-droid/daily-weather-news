@@ -1,79 +1,6 @@
 export const DEFAULT_CITY = 'Bangkok'
 
-export const DEFAULT_FAVORITE_CITIES = ['Bangkok', 'Chiang Mai', 'Phuket']
-
-/** รายชื่อเมืองแนะนำสำหรับปุ่มเลือกด่วนในช่องค้นหาสภาพอากาศ */
-export const QUICK_CITIES = [
-  { query: 'Bangkok', label: 'กรุงเทพมหานคร', country: 'TH' },
-  { query: 'Chiang Mai', label: 'เชียงใหม่', country: 'TH' },
-  { query: 'Phuket', label: 'ภูเก็ต', country: 'TH' },
-  { query: 'Khon Kaen', label: 'ขอนแก่น', country: 'TH' },
-  { query: 'Tokyo', label: 'โตเกียว', country: 'JP' },
-  { query: 'London', label: 'ลอนดอน', country: 'GB' },
-]
-
-// แปลงชื่อเมืองภาษาไทยและชื่อย่อที่พบบ่อยเป็นชื่อเมืองมาตรฐานที่ OpenWeatherMap ค้นหาได้แม่นยำ
-const THAI_CITY_QUERY_MAP = {
-  กรุงเทพ: 'Bangkok',
-  'กรุงเทพฯ': 'Bangkok',
-  กรุงเทพมหานคร: 'Bangkok',
-  กทม: 'Bangkok',
-  'กทม.': 'Bangkok',
-  เชียงใหม่: 'Chiang Mai',
-  ภูเก็ต: 'Phuket',
-  ขอนแก่น: 'Khon Kaen',
-  ชลบุรี: 'Chon Buri',
-  พัทยา: 'Pattaya',
-  หาดใหญ่: 'Hat Yai',
-  เชียงราย: 'Chiang Rai',
-  นครราชสีมา: 'Nakhon Ratchasima',
-  โคราช: 'Nakhon Ratchasima',
-  สงขลา: 'Songkhla',
-  กระบี่: 'Krabi',
-  สุราษฎร์ธานี: 'Surat Thani',
-  อุดรธานี: 'Udon Thani',
-  อุบลราชสีมา: 'Ubon Ratchathani',
-  โตเกียว: 'Tokyo',
-  โอซาก้า: 'Osaka',
-  เกียวโต: 'Kyoto',
-  โซล: 'Seoul',
-  สิงคโปร์: 'Singapore',
-  ลอนดอน: 'London',
-  ปารีส: 'Paris',
-  นิวยอร์ก: 'New York',
-  ซิดนีย์: 'Sydney',
-  ฮ่องกง: 'Hong Kong',
-  ไทเป: 'Taipei',
-}
-
-// ชื่อเมืองภาษาไทยสำหรับแสดงผลบนการ์ดคู่กับชื่อสากลจาก OpenWeatherMap
-const DISPLAY_THAI_CITY_NAMES = {
-  bangkok: 'กรุงเทพมหานคร',
-  'chiang mai': 'เชียงใหม่',
-  phuket: 'ภูเก็ต',
-  'khon kaen': 'ขอนแก่น',
-  'chon buri': 'ชลบุรี',
-  pattaya: 'พัทยา',
-  'hat yai': 'หาดใหญ่',
-  'chiang rai': 'เชียงราย',
-  'nakhon ratchasima': 'นครราชสีมา',
-  songkhla: 'สงขลา',
-  krabi: 'กระบี่',
-  'surat thani': 'สุราษฎร์ธานี',
-  'udon thani': 'อุดรธานี',
-  'ubon ratchathani': 'อุบลราชสีมา',
-  tokyo: 'โตเกียว',
-  osaka: 'โอซาก้า',
-  kyoto: 'เกียวโต',
-  seoul: 'โซล',
-  singapore: 'สิงคโปร์',
-  london: 'ลอนดอน',
-  paris: 'ปารีส',
-  'new york': 'นิวยอร์ก',
-  sydney: 'ซิดนีย์',
-  'hong kong': 'ฮ่องกง',
-  taipei: 'ไทเป',
-}
+export const DEFAULT_FAVORITE_CITIES = []
 
 const THAI_SHORT_WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
 const THAI_SHORT_MONTHS = [
@@ -102,17 +29,34 @@ const THAI_WIND_DIRECTIONS = [
   'ตะวันตกเฉียงเหนือ',
 ]
 
-/** แปลงคำค้นหาเมืองจากผู้ใช้ (รองรับชื่อไทย/ชื่อย่อ) เป็นชื่อเมืองที่ส่งให้ OpenWeatherMap ได้ตรงจุด */
-export function resolveCityQuery(input) {
-  const cleaned = String(input || '').trim().replace(/\s+/g, ' ')
-  if (!cleaned) return DEFAULT_CITY
-  return THAI_CITY_QUERY_MAP[cleaned] || cleaned
-}
+/** สร้างข้อความย่อยใต้ชื่อเมือง (เช่น "Bangkok, TH" หรือ "Hokkaido, JP") โดยไม่ซ้ำกับชื่อหลัก */
+export function formatLocationSubtitle({
+  name = '',
+  displayName = '',
+  state = '',
+  country = '',
+} = {}) {
+  const parts = []
+  const primaryLower = String(displayName || name || '').trim().toLowerCase()
+  const englishName = String(name || '').trim()
+  const cleanState = String(state || '').trim()
+  const cleanCountry = String(country || '').trim()
 
-/** คืนชื่อเมืองภาษาไทยที่อ่านง่าย (หากรู้จัก) มิฉะนั้นคืนชื่อที่ API ตอบกลับมาโดยตรง */
-export function getDisplayCityName(apiName, fallbackQuery = '') {
-  const key = String(apiName || fallbackQuery || '').trim().toLowerCase()
-  return DISPLAY_THAI_CITY_NAMES[key] || apiName || fallbackQuery || 'กรุงเทพมหานคร'
+  if (englishName && englishName.toLowerCase() !== primaryLower) {
+    parts.push(englishName)
+  }
+  if (
+    cleanState &&
+    cleanState.toLowerCase() !== primaryLower &&
+    cleanState.toLowerCase() !== englishName.toLowerCase()
+  ) {
+    parts.push(cleanState)
+  }
+  if (cleanCountry) {
+    parts.push(cleanCountry)
+  }
+
+  return parts.join(', ')
 }
 
 /** แปลง Unix timestamp เป็นเวลา HH:mm ตาม Timezone ของเมืองปลายทาง */
