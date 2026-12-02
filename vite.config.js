@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// ส่งต่อคำขอ API ผ่าน Vite Server ทั้งในโหมด dev และ preview เพื่อแก้ปัญหา Browser ติด CORS (โดยเฉพาะ SerpApi)
 const apiProxy = {
   '/api/weather': {
     target: 'https://api.openweathermap.org',

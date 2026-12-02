@@ -7,6 +7,9 @@ function normalizeTheme(value) {
   return value === 'dark' ? 'dark' : 'light'
 }
 
+/**
+ * จัดการสถานะธีม Light/Dark ลงใน localStorage (คีย์ dwn_theme) และสลับคลาส .dark + colorScheme บน <html>
+ */
 export function useTheme() {
   const [rawTheme, setRawTheme] = useLocalStorage(THEME_STORAGE_KEY, 'light')
   const theme = normalizeTheme(rawTheme)
